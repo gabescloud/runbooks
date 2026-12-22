@@ -159,7 +159,7 @@ Every folder gets a `README.md` with `type: index` (or `module-doc` for a Terraf
 | `*.sh` | `shellcheck`; run with `--help` and `--dry-run` where supported |
 | `*.ps1`, `*.psm1` | `Invoke-ScriptAnalyzer`; run with `-WhatIf`, on both 5.1 and 7 when the script targets both |
 | `*.py` | `ruff check` and `python -m py_compile` |
-| AWS IAM policy JSON | `aws/security-identity/iam/scripts/validate_policies.py` once W1-06 has merged it; until then `aws accessanalyzer validate-policy` with the right `--policy-type` (trust policies: `RESOURCE_POLICY` plus `--validate-policy-resource-type AWS::IAM::AssumeRolePolicyDocument`) |
+| AWS IAM policy JSON | `aws accessanalyzer validate-policy` with the right `--policy-type` (trust policies: `RESOURCE_POLICY` plus `--validate-policy-resource-type AWS::IAM::AssumeRolePolicyDocument`) |
 | Other JSON | `python -m json.tool` |
 | `*.tf` | `terraform fmt -check`, `terraform validate`, `tflint` |
 | CloudFormation `*.yaml` | `cfn-lint` |
