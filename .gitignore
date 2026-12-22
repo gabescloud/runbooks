@@ -1,0 +1,27 @@
+# Claude Code worktrees live inside the repo folder; keep them out of git
+.claude/worktrees/
+
+# Tool caches
+.ruff_cache/
+__pycache__/
+*.pyc
+.venv/
+
+# Terraform: state can hold secrets in plaintext; never commit it
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# OS files
+.DS_Store
+Thumbs.db
