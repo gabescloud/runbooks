@@ -45,6 +45,10 @@ risk: low                # runbooks only: low | medium | high
 
 Scripts, queries and IaC files start with a comment block or docstring carrying the same metadata: purpose, `STATUS:`, `last_verified:`, `applies_to:`, `sources:` and usage. PowerShell uses comment-based help (`.SYNOPSIS`, `.DESCRIPTION`, `.EXAMPLE`) and puts the metadata under `.NOTES`. JSON and CSV files can't hold comments, so document them in their folder README instead.
 
+## Cookbook pages
+
+`cookbook/` holds the basics: one page per topic, commands first, no theory. Its pages skip front matter and the type skeletons. Each recipe is a `###` task heading, a label line (kind, target, where), one code block, then an optional `Expect:` line and `>` notes. End each page with a status line that says how its commands were checked. After editing, run `python3 cookbook/build-html.py`.
+
 ## Document types
 
 Use the section headings for your file's type, in this order. The text after each heading says what goes there; don't copy it into the file.
