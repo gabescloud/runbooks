@@ -4,7 +4,7 @@ type: reference
 status: draft
 summary: "How regex syntax differs between POSIX ERE, PCRE and .NET, with tested patterns for IPs, ARNs and timestamps."
 tags: [scripting, regex]
-applies_to: ["GNU grep 3.11", "Bash 5.2", ".NET (from documentation)"]
+applies_to: ["GNU grep 3.11", "Bash 5.2", "PowerShell 7.4"]
 last_verified: 2026-12-22
 sources:
   - https://www.gnu.org/software/grep/manual/grep.html
@@ -99,8 +99,10 @@ if ('i-0abc12' -match '^i-(?<id>[0-9a-f]+)$') { $Matches.id }
 'web-01' -replace '([a-z]+)-([0-9]+)', '$2:$1'
 ```
 
-> [!WARNING]
-> Unverified: the PowerShell examples come from documentation and were not run. PowerShell was not available where this page was tested.
+```text
+0abc12
+01:web
+```
 
 **Print only the part after a prefix** (`grep -P`; `\K` drops everything matched so far)
 
