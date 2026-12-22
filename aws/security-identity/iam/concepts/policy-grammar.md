@@ -139,7 +139,7 @@ aws accessanalyzer validate-policy \
   --query 'findings[].[findingType,issueCode,findingDetails]' --output text
 ```
 
-No output means no findings. Trust policies need `--policy-type RESOURCE_POLICY --validate-policy-resource-type AWS::IAM::AssumeRolePolicyDocument`. For every policy in this repo, use [validate_policies.py](../scripts/validate_policies.py).
+No output means no findings. Trust policies need `--policy-type RESOURCE_POLICY --validate-policy-resource-type AWS::IAM::AssumeRolePolicyDocument`.
 
 ### Find the condition keys an action supports
 
