@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IT cookbook</title><style>:root{--bg:#111315;--panel:#1a1d21;--line:#2c3138;--text:#e6e8eb;--muted:#9aa3ad;--link:#7cb7ff;
+--check:#3fb27f;--change:#e3a33b;--test:#a97ff0;--rollback:#ef6a6a;--setup:#8a96a3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
+font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:32px 16px 120px}h1{font-size:30px;line-height:1.2}
+h1.page{margin-top:72px;padding-top:24px;border-top:3px solid var(--line)}
+h2{margin-top:40px;padding-top:12px;border-top:1px solid var(--line)}h3{margin:28px 0 0;font-size:17px}
+a{color:var(--link)}code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#22262b;padding:1px 5px;border-radius:4px}
+.cmd{margin:10px 0 12px;border:1px solid var(--line);border-left:5px solid var(--setup);border-radius:8px;background:var(--panel);overflow:hidden}
+.cmdhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid var(--line);background:#1f2328}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:#2a2f36}
+.chip:first-child{background:#2f3a48;color:#cfe3ff}
+.copy{font:600 13px sans-serif;color:var(--text);background:#2d333b;border:1px solid #444c56;border-radius:6px;padding:5px 12px;cursor:pointer}
+.copy:hover{background:#373e47}.copy.done{background:var(--check);color:#08130d}
+pre{margin:0;padding:12px 14px;overflow-x:auto}pre code{background:none;padding:0;white-space:pre}
+.note{color:var(--muted)}.legend span{display:inline-block;margin-right:14px;font-size:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+nav{columns:2;column-gap:32px}nav a{display:block;padding:3px 0}@media(max-width:600px){nav{columns:1}}
+.cmd.check{border-left-color:var(--check)}.cmd.check .chip:last-child{color:var(--check)}
+.cmd.change{border-left-color:var(--change)}.cmd.change .chip:last-child{color:var(--change)}
+.cmd.rollback{border-left-color:var(--rollback)}.cmd.rollback .chip:last-child{color:var(--rollback)}
+.cmd.test{border-left-color:var(--test)}.cmd.test .chip:last-child{color:var(--test)}
+.cmd.setup{border-left-color:var(--setup)}.cmd.setup .chip:last-child{color:var(--setup)}
+</style></head><body><main><p class="legend"><span><i style="background:var(--check)"></i>Read-only check</span><span><i style="background:var(--change)"></i>Change</span><span><i style="background:var(--rollback)"></i>Rollback</span><span><i style="background:var(--test)"></i>Test</span><span><i style="background:var(--setup)"></i>Setup</span></p><h1>IT cookbook</h1><p>Find the task, copy the command. Press Ctrl+F (Cmd+F on a Mac) to search every page. Names, IDs and addresses are examples: swap in your own.</p><nav><a href="#linux-files">Linux: files, text and search</a><a href="#linux-services">Linux: services, processes and logs</a><a href="#linux-storage">Linux: disks and storage</a><a href="#linux-access">Linux: users, SSH and sudo</a><a href="#linux-packages">Linux: packages and patching</a><a href="#network-troubleshooting">Network troubleshooting</a><a href="#tls-certificates">TLS and certificates</a><a href="#windows-system">Windows: services, processes and event logs</a><a href="#windows-networking">Windows: networking and firewall</a><a href="#windows-storage">Windows: disks, shares and permissions</a><a href="#windows-users-ad">Windows: local users and Active Directory</a><a href="#windows-patching">Windows: patching and remote admin</a><a href="#aws-cli">AWS: CLI basics</a><a href="#aws-ec2">AWS: EC2</a><a href="#aws-s3">AWS: S3</a><a href="#aws-iam">AWS: IAM</a><a href="#aws-vpc">AWS: VPC and load balancers</a><a href="#aws-operations">AWS: logs, databases and cost</a><a href="#azure-basics">Azure: CLI basics, access and storage</a><a href="#azure-vms-networking">Azure: VMs and networking</a><a href="#docker">Docker</a><a href="#kubernetes">Kubernetes</a><a href="#git">Git</a><a href="#terraform">Terraform</a><a href="#databases-mysql-postgres">MySQL and PostgreSQL</a><a href="#databases-sql-server">SQL Server</a></nav><h1 class="page" id="linux-files">Linux: files, text and search</h1>
+<p>Finding things, reading them, and moving them around.</p>
+<h2>Find</h2>
+<h3>Find files by name</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>find /etc -iname &#x27;*ssh*&#x27; 2&gt;/dev/null</code></pre></div>
+<h3>Find big files on one filesystem</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo find / -xdev -type f -size +500M -exec ls -lh {} + 2&gt;/dev/null</code></pre></div>
+<h3>Find files changed in the last day</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo find /etc -type f -mtime -1</code></pre></div>
+<h3>Search inside files, with line numbers</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo grep -rn --include=&#x27;*.conf&#x27; &#x27;listen&#x27; /etc</code></pre></div>
+<h3>See what's using the space, largest first</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo du -xh --max-depth=1 /var 2&gt;/dev/null | sort -rh | head</code></pre></div>
+<h2>Read and filter</h2>
+<h3>Follow a log live</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo tail -F /var/log/syslog</code></pre></div>
+<p class="note">On RHEL, Rocky, Alma and Amazon Linux 2 the file is <code>/var/log/messages</code>. Amazon Linux 2023 has neither by default: use <code>journalctl -f</code>.</p>
+<h3>Count the most common values in a column</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>awk &#x27;{print $1}&#x27; access.log | sort | uniq -c | sort -rn | head</code></pre></div>
+<p>Expect: The top client IPs, if this is a web server access log.</p>
+<h3>Print lines between two patterns</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sed -n &#x27;/BEGIN/,/END/p&#x27; file.txt</code></pre></div>
+<h2>Change</h2>
+<h3>Replace text in a file, keeping a backup</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sed -i.bak &#x27;s/old-value/new-value/g&#x27; app.conf
+diff app.conf.bak app.conf</code></pre></div>
+<p>Expect: Only the lines you meant to change.</p>
+<h3>Put the original back</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>mv app.conf.bak app.conf</code></pre></div>
+<h3>Preview a sync before you run it</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>rsync -avhn --delete /data/ /backup/data/</code></pre></div>
+<p>Expect: A list of what would be copied and deleted. Nothing changes because of <code>-n</code>.</p>
+<h3>Sync two folders</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>rsync -avh --delete /data/ /backup/data/</code></pre></div>
+<p class="note">The trailing slash on the source means "the contents of". Without it you get <code>/backup/data/data</code>. <code>--delete</code> removes files that aren't in the source.</p>
+<h3>Pack and unpack a tarball</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>tar -czf backup.tar.gz -C /etc nginx
+tar -tzf backup.tar.gz | head
+mkdir -p /tmp/restore &amp;&amp; tar -xzf backup.tar.gz -C /tmp/restore</code></pre></div>
+<h2>Permissions</h2>
+<h3>Show owner, group and mode</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>stat -c &#x27;%A %a %U:%G %n&#x27; /etc/passwd</code></pre></div>
+<p>Expect: <code>-rw-r--r-- 644 root:root /etc/passwd</code></p>
+<h3>Fix ownership and modes on a web folder</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo chown -R www-data:www-data /var/www/site
+sudo find /var/www/site -type d -exec chmod 755 {} +
+sudo find /var/www/site -type f -exec chmod 644 {} +</code></pre></div>
+<p class="note"><code>www-data</code> is the Debian and Ubuntu name. RHEL-family uses <code>nginx</code> or <code>apache</code>. Never use <code>chmod -R 777</code>.</p>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
+<h1 class="page" id="linux-services">Linux: services, processes and logs</h1>
+<p>Why isn't it running, what is it doing, and what did it say before it died.</p>
+<h2>Services</h2>
+<h3>Check one service</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl status nginx --no-pager</code></pre></div>
+<p>Expect: <code>Active: active (running)</code></p>
+<h3>List everything that failed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl --failed --no-pager</code></pre></div>
+<p>Expect: <code>0 loaded units listed.</code></p>
+<h3>Restart a service, and start it at boot</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo systemctl restart nginx
+sudo systemctl enable nginx</code></pre></div>
+<p class="note">Test the config first when the program can: <code>sudo nginx -t</code>, <code>sudo sshd -t</code>, <code>sudo apachectl configtest</code>.</p>
+<h3>Override a setting without editing the packaged unit</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo systemctl edit nginx
+sudo systemctl daemon-reload
+sudo systemctl restart nginx</code></pre></div>
+<h3>Remove your overrides</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo systemctl revert nginx
+sudo systemctl restart nginx</code></pre></div>
+<h2>Logs</h2>
+<h3>Read a service's logs from the last hour</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo journalctl -u nginx --since &#x27;1 hour ago&#x27; --no-pager</code></pre></div>
+<h3>Errors only, this boot</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo journalctl -p err -b --no-pager</code></pre></div>
+<h3>Logs from the boot before a crash</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo journalctl -b -1 -e</code></pre></div>
+<p class="note">This needs persistent logs. If it says no such boot, create <code>/var/log/journal</code> and restart <code>systemd-journald</code>.</p>
+<h3>Kernel messages, including out-of-memory kills</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dmesg -T | grep -iE &#x27;oom|killed process|error&#x27; | tail</code></pre></div>
+<h2>Processes and load</h2>
+<h3>What's using CPU and memory</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ps aux --sort=-%cpu | head
+ps aux --sort=-%mem | head</code></pre></div>
+<h3>Quick health check</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>uptime
+free -h
+df -hT
+vmstat 1 5</code></pre></div>
+<p class="note">In <code>free</code>, read the "available" column, not "free". High load with idle CPU usually means processes waiting on disk (<code>wa</code> in vmstat).</p>
+<h3>What's listening, and which process owns it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo ss -tulpn</code></pre></div>
+<h3>Stop a process, politely first</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>PID=12345   # EDIT
+kill &quot;$PID&quot;
+sleep 5
+kill -0 &quot;$PID&quot; 2&gt;/dev/null &amp;&amp; kill -9 &quot;$PID&quot;</code></pre></div>
+<h2>Scheduled jobs</h2>
+<h3>See timers and cron jobs</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl list-timers --all --no-pager
+sudo crontab -l
+ls /etc/cron.d/</code></pre></div>
+<h3>Edit your cron jobs</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>crontab -e</code></pre></div>
+<p class="note">Cron runs with almost no PATH. Use full paths and send output to a file: <code>0 2 * * * /opt/backup.sh &gt;&gt; /var/log/backup.log 2&gt;&amp;1</code></p>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
+<h1 class="page" id="linux-storage">Linux: disks and storage</h1>
+<p>Disk full, disk added, disk grown.</p>
+<h2>Disk full</h2>
+<h3>Find which filesystem is full</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>df -hT
+df -i</code></pre></div>
+<p class="note">If <code>df -h</code> has room but writes still fail, look at <code>df -i</code>. Running out of inodes means millions of tiny files.</p>
+<h3>Find the folder that grew</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo du -xh --max-depth=2 / 2&gt;/dev/null | sort -rh | head -20</code></pre></div>
+<h3>Find deleted files still holding space</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo lsof +L1</code></pre></div>
+<p class="note">When <code>df</code> says full but <code>du</code> can't find it, a process is holding a deleted file open. Restart that process.</p>
+<h3>Free space safely</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo journalctl --vacuum-size=200M
+sudo apt-get clean</code></pre></div>
+<p class="note">On RHEL-family: <code>sudo dnf clean all</code>.</p>
+<h2>Grow a disk after resizing it in the cloud</h2>
+<h3>Check the disk, partition and filesystem</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>lsblk -f</code></pre></div>
+<p>Expect: The disk shows its new size and the partition still shows the old one.</p>
+<h3>Grow the partition, then the filesystem</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo growpart /dev/nvme0n1 1
+sudo resize2fs /dev/nvme0n1p1
+df -h /</code></pre></div>
+<p class="note">That's for ext4. For XFS, replace the second line with <code>sudo xfs_growfs /</code>. Get the disk name and partition number from <code>lsblk</code> first. <code>growpart</code> is in <code>cloud-guest-utils</code> (Debian, Ubuntu) or <code>cloud-utils-growpart</code> (RHEL).</p>
+<h3>Grow an LVM volume to use all free space</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo pvresize /dev/nvme1n1
+sudo lvextend -r -l +100%FREE /dev/vg0/data</code></pre></div>
+<p class="note"><code>-r</code> grows the filesystem too. Shrinking isn't the reverse of this, and XFS can't shrink at all.</p>
+<h2>Add a disk</h2>
+<h3>Format and mount a new, empty disk</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo wipefs -n /dev/nvme1n1
+sudo mkfs.ext4 /dev/nvme1n1
+sudo mkdir -p /data
+sudo mount /dev/nvme1n1 /data</code></pre></div>
+<p class="note"><strong>Formatting erases the disk.</strong> The first line only reads. If it lists a filesystem, stop: this disk isn't empty.</p>
+<h3>Mount it at every boot</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>UUID=$(sudo blkid -s UUID -o value /dev/nvme1n1)
+echo &quot;UUID=$UUID /data ext4 defaults,nofail 0 2&quot; | sudo tee -a /etc/fstab
+sudo findmnt --verify
+sudo mount -a</code></pre></div>
+<p class="note">Keep <code>nofail</code>. Without it, a missing disk stops the machine from booting.</p>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
+<h1 class="page" id="linux-access">Linux: users, SSH and sudo</h1>
+<p>Getting people in, and keeping everyone else out.</p>
+<h2>Users</h2>
+<h3>Create an admin user with an SSH key</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>U=jdoe   # EDIT
+PUBKEY=&#x27;ssh-ed25519 AAAA... jdoe@laptop&#x27;   # EDIT
+sudo useradd -m -s /bin/bash &quot;$U&quot;
+sudo usermod -aG sudo &quot;$U&quot;
+sudo install -d -m 700 -o &quot;$U&quot; -g &quot;$U&quot; &quot;/home/$U/.ssh&quot;
+echo &quot;$PUBKEY&quot; | sudo tee &quot;/home/$U/.ssh/authorized_keys&quot; &gt;/dev/null
+sudo chown &quot;$U:$U&quot; &quot;/home/$U/.ssh/authorized_keys&quot;
+sudo chmod 600 &quot;/home/$U/.ssh/authorized_keys&quot;</code></pre></div>
+<p class="note">The admin group is <code>sudo</code> on Debian and Ubuntu, <code>wheel</code> on RHEL-family. Never run <code>usermod -G</code> without <code>-a</code>: it removes every other group.</p>
+<h3>Check a user's groups, sudo rights and password state</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>id jdoe
+sudo -l -U jdoe
+sudo chage -l jdoe</code></pre></div>
+<h3>Lock an account</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo usermod --lock --expiredate 1 jdoe</code></pre></div>
+<p class="note">Locking the password alone doesn't stop SSH keys. Expiring the account does.</p>
+<h3>Unlock it</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo usermod --unlock --expiredate &#x27;&#x27; jdoe</code></pre></div>
+<p class="note">For an account that only uses keys, <code>usermod</code> warns that it has no password. The expiry is still cleared, so SSH works again.</p>
+<h3>Who's logged in, and who was</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>w
+last -n 20</code></pre></div>
+<h2>SSH</h2>
+<h3>Make a key and copy it to a server</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh-keygen -t ed25519 -C &quot;you@example.com&quot;
+ssh-copy-id jdoe@server.example.com</code></pre></div>
+<h3>Find out why SSH refuses you</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -vv jdoe@server.example.com</code></pre></div>
+<p class="note">"Connection timed out" is a network or firewall problem. "Connection refused" means nothing is listening. "Permission denied (publickey)" is the wrong user, the wrong key, or bad permissions on <code>~/.ssh</code>.</p>
+<h3>See the settings sshd really uses</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo sshd -T | grep -Ei &#x27;^(permitrootlogin|passwordauthentication|pubkeyauthentication|port) &#x27;</code></pre></div>
+<h3>Allow keys only</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>echo &#x27;PasswordAuthentication no&#x27; | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre></div>
+<p class="note">Keep your current session open and test a new login before you close it. The service is <code>sshd</code> on RHEL-family.</p>
+<h3>Allow passwords again</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo rm /etc/ssh/sshd_config.d/10-keys-only.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre></div>
+<h3>Tunnel to a private database through a jump host</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -N -L 5432:db.internal.example.com:5432 jdoe@bastion.example.com</code></pre></div>
+<p class="note">While it runs, connect to <code>localhost:5432</code>.</p>
+<h2>Sudo</h2>
+<h3>Edit sudo rules safely</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo visudo -f /etc/sudoers.d/ops
+sudo visudo -c</code></pre></div>
+<p>Expect: <code>parsed OK</code> for every file. Never edit sudoers with a plain editor: one typo locks everyone out of sudo.</p>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
+<h1 class="page" id="linux-packages">Linux: packages and patching</h1>
+<p>Debian and Ubuntu use apt. RHEL, Rocky, Alma and Amazon Linux 2023 use dnf.</p>
+<h2>Debian and Ubuntu</h2>
+<h3>See what needs updating</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo apt update
+apt list --upgradable</code></pre></div>
+<h3>Patch the machine</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo apt upgrade -y
+[ -f /var/run/reboot-required ] &amp;&amp; cat /var/run/reboot-required</code></pre></div>
+<p>Expect: <code>*** System restart required ***</code> if you need a reboot, otherwise nothing.</p>
+<h3>Which package owns a file, and which version is installed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dpkg -S /usr/bin/ssh
+apt-cache policy openssh-client</code></pre></div>
+<h3>Hold a package at its current version</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo apt-mark hold nginx
+apt-mark showhold</code></pre></div>
+<h3>Release it</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo apt-mark unhold nginx</code></pre></div>
+<h3>Repair an interrupted install</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dpkg --configure -a
+sudo apt --fix-broken install</code></pre></div>
+<h2>RHEL family and Amazon Linux 2023</h2>
+<h3>See what needs updating</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dnf check-update</code></pre></div>
+<p class="note">Exit code 100 means updates are available. It isn't an error.</p>
+<h3>Patch the machine</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dnf upgrade -y
+sudo dnf needs-restarting -r</code></pre></div>
+<p class="note">The second command says whether a reboot is needed. It comes from <code>dnf-utils</code> (<code>yum-utils</code> on some releases).</p>
+<h3>Security updates only</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dnf upgrade --security -y</code></pre></div>
+<h3>Which package owns a file</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>rpm -qf /usr/bin/ssh
+dnf provides &#x27;*/dig&#x27;</code></pre></div>
+<h3>See past transactions</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dnf history</code></pre></div>
+<h3>Undo the last transaction</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dnf history undo last</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
+<h1 class="page" id="network-troubleshooting">Network troubleshooting</h1>
+<p>Work up from the bottom: address, route, name, port, application.</p>
+<h2>Address and route</h2>
+<h3>Your addresses, routes and the path to one host</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ip -br addr
+ip route
+ip route get 1.1.1.1</code></pre></div>
+<p class="note">On macOS use <code>ifconfig</code> and <code>netstat -rn</code>. On Windows see <a href="#windows-networking">Windows networking</a>.</p>
+<h3>Can you reach it, and where does it stop</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ping -c 4 example.com
+mtr -rwc 20 example.com</code></pre></div>
+<p class="note">A failed ping proves little, because many networks block ICMP. Test the port instead.</p>
+<h2>DNS</h2>
+<h3>Look up a name</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dig +short example.com
+dig example.com MX +short</code></pre></div>
+<h3>Ask a specific server, to compare answers</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dig @1.1.1.1 example.com +short
+dig @8.8.8.8 example.com +short</code></pre></div>
+<p class="note">Different answers mean caching, or separate internal and external zones.</p>
+<h3>Follow it from the root, skipping caches</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dig +trace example.com</code></pre></div>
+<h3>See what the operating system will use</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>getent hosts example.com
+resolvectl status</code></pre></div>
+<p class="note"><code>dig</code> ignores <code>/etc/hosts</code> and <code>getent</code> doesn't. If they disagree, check that file.</p>
+<h2>Port</h2>
+<h3>Is the port open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>nc -zv -w 5 example.com 443</code></pre></div>
+<p>Expect: <code>succeeded!</code> or <code>open</code>. A timeout means a firewall or a bad route. "Refused" means the host answered and nothing is listening.</p>
+<h3>Without nc installed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>timeout 5 bash -c &#x27;&lt;/dev/tcp/example.com/443&#x27; &amp;&amp; echo open || echo closed</code></pre></div>
+<h2>HTTP</h2>
+<h3>Status and headers</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -sSI https://example.com</code></pre></div>
+<h3>Where the time goes</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -s -o /dev/null -w &#x27;dns %{time_namelookup}\nconnect %{time_connect}\ntls %{time_appconnect}\nfirst byte %{time_starttransfer}\ntotal %{time_total}\nstatus %{http_code}\n&#x27; https://example.com</code></pre></div>
+<p class="note">The times are cumulative. A large jump from <code>tls</code> to <code>first byte</code> is a slow server, not a slow network.</p>
+<h3>Test a new server before you change DNS</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -sSI --resolve www.example.com:443:203.0.113.10 https://www.example.com</code></pre></div>
+<h3>What public IP do I have</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -s https://checkip.amazonaws.com</code></pre></div>
+<h2>Packets</h2>
+<h3>Capture traffic for one host and port</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo tcpdump -ni any -c 50 host 203.0.113.10 and port 443</code></pre></div>
+<h3>Save a capture for Wireshark</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo tcpdump -ni any -w /tmp/capture.pcap port 53</code></pre></div>
+<p class="note">SYN going out with nothing coming back: something is dropping it. SYN answered by RST: the port is closed.</p>
+<h3>Find an MTU problem</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ping -c 3 -M do -s 1472 example.com</code></pre></div>
+<p class="note">1472 plus 28 bytes of headers is 1500. If this fails and <code>-s 1300</code> works, something in the path has a smaller MTU, usually a VPN.</p>
+<p class="note">Status: draft, 2026-12-22. Syntax-checked; DNS, HTTP and port checks partly run on Ubuntu 24.04.</p>
+<h1 class="page" id="tls-certificates">TLS and certificates</h1>
+<p>Check, create and convert certificates with openssl.</p>
+<h2>Check a live site</h2>
+<h3>Expiry, issuer and names</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>HOST=example.com   # EDIT
+openssl s_client -connect &quot;$HOST:443&quot; -servername &quot;$HOST&quot; &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code></pre></div>
+<p class="note">Always pass <code>-servername</code>. Without it you may be shown a different site's certificate.</p>
+<h3>Does the chain verify</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>HOST=example.com   # EDIT
+openssl s_client -connect &quot;$HOST:443&quot; -servername &quot;$HOST&quot; &lt;/dev/null 2&gt;/dev/null | grep &#x27;Verify return code&#x27;</code></pre></div>
+<p>Expect: <code>Verify return code: 0 (ok)</code>. Code 21 or 20 usually means the server isn't sending the intermediate certificate.</p>
+<h2>Check files</h2>
+<h3>Read a certificate</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl x509 -in server.crt -noout -text</code></pre></div>
+<h3>Do the key and certificate match</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl x509 -in server.crt -noout -pubkey | openssl sha256
+openssl pkey -in server.key -pubout | openssl sha256</code></pre></div>
+<p>Expect: Two identical hashes.</p>
+<h3>Does it expire within 30 days</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl x509 -in server.crt -noout -checkend 2592000</code></pre></div>
+<p>Expect: <code>Certificate will not expire</code></p>
+<h2>Create</h2>
+<h3>Make a key and a signing request</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj &#x27;/CN=www.example.com&#x27; -addext &#x27;subjectAltName=DNS:www.example.com,DNS:example.com&#x27;
+openssl req -in server.csr -noout -text | grep -A1 &#x27;Alternative Name&#x27;</code></pre></div>
+<p>Expect: Both names. Browsers read the alternative names and ignore the CN.</p>
+<h3>Make a self-signed certificate for a lab</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout lab.key -out lab.crt -subj &#x27;/CN=lab.example.com&#x27; -addext &#x27;subjectAltName=DNS:lab.example.com&#x27;</code></pre></div>
+<h2>Convert</h2>
+<h3>PEM to PFX, for Windows and IIS</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl pkcs12 -export -inkey server.key -in server.crt -certfile chain.crt -out server.pfx</code></pre></div>
+<h3>PFX to PEM</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>openssl pkcs12 -in server.pfx -nokeys -out certs.pem
+openssl pkcs12 -in server.pfx -nocerts -nodes -out server.key</code></pre></div>
+<p class="note">The second file is an unencrypted private key. Set it to mode 600 and delete it when you're done. An old PFX may need <code>-legacy</code> on OpenSSL 3.</p>
+<p class="note">Status: draft, 2026-12-22. Run with OpenSSL 3.0 against test certificates and a local server.</p>
+<h1 class="page" id="windows-system">Windows: services, processes and event logs</h1>
+<p>The first place to look when a Windows box misbehaves.</p>
+<h2>System</h2>
+<h3>Version, last boot and uptime</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, LastBootUpTime
+(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime</code></pre></div>
+<h3>Top processes by CPU time and memory</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, Id, CPU
+Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, @{n=&#x27;MB&#x27;;e={[int]($_.WorkingSet64/1MB)}}</code></pre></div>
+<h3>Installed programs, without triggering repairs</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ItemProperty &#x27;HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*&#x27;,&#x27;HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*&#x27; | Where-Object DisplayName | Select-Object DisplayName, DisplayVersion, Publisher | Sort-Object DisplayName</code></pre></div>
+<p class="note">Don't use <code>Win32_Product</code>. Querying it makes Windows check and repair every MSI on the machine.</p>
+<h2>Services</h2>
+<h3>Automatic services that aren't running</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-CimInstance Win32_Service -Filter &quot;StartMode=&#x27;Auto&#x27; AND State&lt;&gt;&#x27;Running&#x27;&quot; | Select-Object Name, State, ExitCode</code></pre></div>
+<p class="note">Some of these stop on purpose when idle. Look for the one you care about.</p>
+<h3>Restart a service</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Restart-Service -Name Spooler -Force
+Get-Service -Name Spooler</code></pre></div>
+<p>Expect: <code>Running</code></p>
+<h3>Change how a service starts</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Set-Service -Name Spooler -StartupType Automatic</code></pre></div>
+<h3>Kill a service stuck in "Stopping"</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$svc = Get-CimInstance Win32_Service -Filter &quot;Name=&#x27;Spooler&#x27;&quot;
+$svc.ProcessId
+Stop-Process -Id $svc.ProcessId -Force</code></pre></div>
+<p class="note">Several services can share one <code>svchost.exe</code>. Check first with <code>tasklist /svc /fi &quot;PID eq &lt;id&gt;&quot;</code>.</p>
+<h2>Event logs</h2>
+<h3>Errors from the last 24 hours</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WinEvent -FilterHashtable @{LogName=&#x27;System&#x27;,&#x27;Application&#x27;; Level=1,2; StartTime=(Get-Date).AddDays(-1)} -ErrorAction SilentlyContinue | Select-Object TimeCreated, ProviderName, Id, Message -First 50</code></pre></div>
+<h3>Who or what rebooted it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WinEvent -FilterHashtable @{LogName=&#x27;System&#x27;; Id=41,1074,6006,6008} -MaxEvents 20 | Select-Object TimeCreated, Id, Message | Format-List</code></pre></div>
+<p class="note">1074 is a planned restart and names the user or process. 41 and 6008 mean it went down without a clean shutdown.</p>
+<h3>Failed logons in the last hour</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WinEvent -FilterHashtable @{LogName=&#x27;Security&#x27;; Id=4625; StartTime=(Get-Date).AddHours(-1)} -ErrorAction SilentlyContinue | Select-Object TimeCreated, @{n=&#x27;User&#x27;;e={$_.Properties[5].Value}}, @{n=&#x27;From&#x27;;e={$_.Properties[19].Value}}</code></pre></div>
+<h2>Scheduled tasks</h2>
+<h3>Tasks and their last result</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ScheduledTask | Where-Object State -ne &#x27;Disabled&#x27; | Get-ScheduledTaskInfo | Select-Object TaskName, LastRunTime, LastTaskResult, NextRunTime</code></pre></div>
+<p>Expect: <code>0</code> in <code>LastTaskResult</code> is success.</p>
+<h2>Repair</h2>
+<h3>Repair system files</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow</code></pre></div>
+<p class="note">Run them in this order. SFC repairs from the component store, and DISM repairs the store.</p>
+<p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="windows-networking">Windows: networking and firewall</h1>
+<p>The PowerShell versions of ipconfig, ping, telnet and netstat.</p>
+<h2>Look</h2>
+<h3>Addresses, gateway and DNS servers</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-NetIPConfiguration
+Get-DnsClientServerAddress -AddressFamily IPv4</code></pre></div>
+<h3>Is a port open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-NetConnection -ComputerName server.example.com -Port 443</code></pre></div>
+<p>Expect: <code>TcpTestSucceeded : True</code></p>
+<h3>Trace the route</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-NetConnection -ComputerName example.com -TraceRoute</code></pre></div>
+<h3>What's listening, and which process owns it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, @{n=&#x27;Process&#x27;;e={(Get-Process -Id $_.OwningProcess).Name}} | Sort-Object LocalPort</code></pre></div>
+<h3>Look up a name, or ask one server</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Resolve-DnsName example.com
+Resolve-DnsName example.com -Type MX -Server 1.1.1.1</code></pre></div>
+<h3>Routing table</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-NetRoute -AddressFamily IPv4 | Sort-Object RouteMetric | Format-Table DestinationPrefix, NextHop, InterfaceAlias, RouteMetric</code></pre></div>
+<h2>Change</h2>
+<h3>Flush DNS and renew DHCP</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Clear-DnsClientCache
+ipconfig /release
+ipconfig /renew</code></pre></div>
+<p class="note">Don't release over a remote session. You'll cut yourself off. Run <code>ipconfig /renew</code> alone.</p>
+<h3>Set a static address</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$if = &#x27;Ethernet&#x27;   # EDIT
+New-NetIPAddress -InterfaceAlias $if -IPAddress 10.0.1.20 -PrefixLength 24 -DefaultGateway 10.0.1.1
+Set-DnsClientServerAddress -InterfaceAlias $if -ServerAddresses 10.0.0.10,10.0.0.11</code></pre></div>
+<h3>Go back to DHCP</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>$if = &#x27;Ethernet&#x27;   # EDIT
+Remove-NetIPAddress -InterfaceAlias $if -AddressFamily IPv4 -Confirm:$false
+Remove-NetRoute -InterfaceAlias $if -DestinationPrefix 0.0.0.0/0 -Confirm:$false
+Set-NetIPInterface -InterfaceAlias $if -Dhcp Enabled
+Set-DnsClientServerAddress -InterfaceAlias $if -ResetServerAddresses</code></pre></div>
+<h3>Add a permanent route</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>New-NetRoute -DestinationPrefix 10.20.0.0/16 -InterfaceAlias &#x27;Ethernet&#x27; -NextHop 10.0.1.254</code></pre></div>
+<h2>Firewall</h2>
+<h3>Profiles, and rules for one port</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction
+Get-NetFirewallPortFilter | Where-Object LocalPort -eq 443 | Get-NetFirewallRule | Select-Object DisplayName, Enabled, Direction, Action</code></pre></div>
+<h3>Open a port to one network</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>New-NetFirewallRule -DisplayName &#x27;App HTTPS in&#x27; -Direction Inbound -Protocol TCP -LocalPort 443 -RemoteAddress 10.0.0.0/8 -Action Allow</code></pre></div>
+<h3>Remove that rule</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Remove-NetFirewallRule -DisplayName &#x27;App HTTPS in&#x27;</code></pre></div>
+<p class="note">Don't turn the firewall off to test. Add a rule, test, then remove it.</p>
+<h2>Packets</h2>
+<h3>Capture without installing anything</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>pktmon start --capture --file-name C:\Temp\trace.etl
+pktmon stop
+pktmon etl2pcap C:\Temp\trace.etl --out C:\Temp\trace.pcapng</code></pre></div>
+<p class="note">Reproduce the problem between start and stop. <code>C:\Temp</code> must exist. Open the result in Wireshark. Needs Windows 10 2004, Server 2022 or newer.</p>
+<p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="windows-storage">Windows: disks, shares and permissions</h1>
+<p>Free up C:, grow a volume, and work out who can open what.</p>
+<h2>Space</h2>
+<h3>Free space per volume</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Volume | Where-Object DriveLetter | Select-Object DriveLetter, FileSystemLabel, @{n=&#x27;FreeGB&#x27;;e={[math]::Round($_.SizeRemaining/1GB,1)}}, @{n=&#x27;SizeGB&#x27;;e={[math]::Round($_.Size/1GB,1)}}</code></pre></div>
+<h3>The 20 biggest files on C:</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ChildItem C:\ -Recurse -File -Force -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20 @{n=&#x27;MB&#x27;;e={[int]($_.Length/1MB)}}, FullName</code></pre></div>
+<h3>Clean up old update files</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>DISM /Online /Cleanup-Image /AnalyzeComponentStore
+DISM /Online /Cleanup-Image /StartComponentCleanup</code></pre></div>
+<p class="note">Never delete anything in <code>C:\Windows\WinSxS</code> or <code>C:\Windows\Installer</code> by hand.</p>
+<h2>Disks</h2>
+<h3>Grow a volume after resizing the disk</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Update-HostStorageCache
+$max = (Get-PartitionSupportedSize -DriveLetter C).SizeMax
+Resize-Partition -DriveLetter C -Size $max
+Get-Volume -DriveLetter C</code></pre></div>
+<p class="note">If <code>SizeMax</code> hasn't changed, a recovery partition is sitting between C: and the free space.</p>
+<h3>Bring a new, empty disk online</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Disk | Where-Object PartitionStyle -eq &#x27;RAW&#x27;
+$n = 1   # EDIT: the disk number from the line above
+Initialize-Disk -Number $n -PartitionStyle GPT
+New-Partition -DiskNumber $n -UseMaximumSize -AssignDriveLetter | Format-Volume -FileSystem NTFS -NewFileSystemLabel &#x27;Data&#x27;</code></pre></div>
+<p class="note"><strong>Formatting erases the disk.</strong> Check the number twice.</p>
+<h2>Shares and permissions</h2>
+<h3>Shares, who has access, and who's connected</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-SmbShare
+Get-SmbShareAccess -Name &#x27;Data&#x27;
+Get-SmbSession | Select-Object ClientComputerName, ClientUserName, Dialect
+Get-SmbOpenFile | Select-Object ClientUserName, Path</code></pre></div>
+<h3>NTFS permissions on a folder</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>icacls D:\Data</code></pre></div>
+<p class="note">Over the network, a user gets the more restrictive of the share and NTFS permissions.</p>
+<h3>Save permissions, then grant Modify to a group</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>icacls D:\Data /save C:\Temp\data-acl.txt /t /c
+icacls D:\Data /grant &quot;CORP\Finance:(OI)(CI)M&quot;</code></pre></div>
+<h3>Restore the saved permissions</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>icacls D:\ /restore C:\Temp\data-acl.txt</code></pre></div>
+<p class="note">Restore against the <strong>parent</strong> folder, because the saved paths are relative to it.</p>
+<h3>Create a share</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>New-SmbShare -Name &#x27;Data&#x27; -Path &#x27;D:\Data&#x27; -FullAccess &#x27;CORP\File Admins&#x27; -ChangeAccess &#x27;CORP\Finance&#x27;</code></pre></div>
+<h3>Preview a file copy</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>robocopy D:\Data E:\Data /MIR /COPYALL /R:1 /W:1 /L</code></pre></div>
+<h3>Copy files with their permissions</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>robocopy D:\Data E:\Data /MIR /COPYALL /R:1 /W:1 /MT:16 /LOG:C:\Temp\copy.log</code></pre></div>
+<p class="note">**<code>/MIR</code> deletes files at the destination that aren't at the source.** Exit codes 0 to 7 are success. 8 and above are failures.</p>
+<p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="windows-users-ad">Windows: local users and Active Directory</h1>
+<p>The AD cmdlets need RSAT: <code>Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0</code> on Windows 10 and 11, or <code>Install-WindowsFeature RSAT-AD-PowerShell</code> on a server.</p>
+<h2>Local</h2>
+<h3>Who's a local administrator</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-LocalGroupMember -Group &#x27;Administrators&#x27;</code></pre></div>
+<h3>Create a local admin</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$pw = Read-Host -AsSecureString &#x27;Password&#x27;
+New-LocalUser -Name &#x27;svc-ops&#x27; -Password $pw -FullName &#x27;Ops account&#x27;
+Add-LocalGroupMember -Group &#x27;Administrators&#x27; -Member &#x27;svc-ops&#x27;</code></pre></div>
+<h3>Remove it</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Remove-LocalUser -Name &#x27;svc-ops&#x27;</code></pre></div>
+<h2>Find users</h2>
+<h3>One user's state</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ADUser jdoe -Properties LockedOut, Enabled, PasswordLastSet, PasswordExpired, LastLogonDate | Select-Object Name, Enabled, LockedOut, PasswordExpired, PasswordLastSet, LastLogonDate</code></pre></div>
+<h3>A user's groups, and a group's members</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ADPrincipalGroupMembership jdoe | Select-Object Name
+Get-ADGroupMember &#x27;Domain Admins&#x27; -Recursive | Select-Object Name, SamAccountName</code></pre></div>
+<h3>Everyone locked out</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Search-ADAccount -LockedOut -UsersOnly | Select-Object Name, SamAccountName</code></pre></div>
+<h3>Enabled accounts not used in 90 days</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly | Where-Object Enabled | Select-Object Name, LastLogonDate</code></pre></div>
+<p class="note">The date behind this can lag by up to two weeks. Treat the list as leads, not proof.</p>
+<h2>Fix users</h2>
+<h3>Unlock, and reset a password</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Unlock-ADAccount -Identity jdoe
+Set-ADAccountPassword -Identity jdoe -Reset -NewPassword (Read-Host -AsSecureString &#x27;New password&#x27;)
+Set-ADUser -Identity jdoe -ChangePasswordAtLogon $true</code></pre></div>
+<h3>Find what keeps locking an account</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>$pdc = (Get-ADDomain).PDCEmulator
+Get-WinEvent -ComputerName $pdc -FilterHashtable @{LogName=&#x27;Security&#x27;; Id=4740} -MaxEvents 20 | Select-Object TimeCreated, @{n=&#x27;User&#x27;;e={$_.Properties[0].Value}}, @{n=&#x27;Source&#x27;;e={$_.Properties[1].Value}}</code></pre></div>
+<h3>Disable a leaver</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Disable-ADAccount -Identity jdoe</code></pre></div>
+<h3>Enable them again</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enable-ADAccount -Identity jdoe</code></pre></div>
+<h2>Domain health</h2>
+<h3>Is this computer's trust intact</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-ComputerSecureChannel -Verbose</code></pre></div>
+<p>Expect: <code>True</code></p>
+<h3>Repair the trust without rejoining</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-ComputerSecureChannel -Repair -Credential (Get-Credential)</code></pre></div>
+<h3>Replication and domain controller health</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>repadmin /replsummary
+dcdiag /q
+netdom query fsmo</code></pre></div>
+<p>Expect: No replication failures, and no output from <code>dcdiag /q</code>.</p>
+<h2>Group Policy</h2>
+<h3>Apply policy now</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gpupdate /force</code></pre></div>
+<h3>See which policies applied, and why not</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gpresult /h C:\Temp\gp.html /f
+Invoke-Item C:\Temp\gp.html</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="windows-patching">Windows: patching and remote admin</h1>
+<p>What's installed, what's pending, and running it on many machines.</p>
+<h2>Updates</h2>
+<h3>Recent updates and the exact build</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 10
+$v = Get-ItemProperty &#x27;HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion&#x27;
+&quot;$($v.CurrentBuild).$($v.UBR)&quot;</code></pre></div>
+<p class="note">Trust the build number. <code>Get-HotFix</code> doesn't list everything.</p>
+<h3>Is a reboot pending</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-Path &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending&#x27;
+Test-Path &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired&#x27;</code></pre></div>
+<p>Expect: <code>False</code> twice.</p>
+<h3>Reset a stuck Windows Update</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Stop-Service wuauserv, bits -Force
+Rename-Item C:\Windows\SoftwareDistribution SoftwareDistribution.old
+Start-Service bits, wuauserv</code></pre></div>
+<p class="note">This clears the update history shown in Settings. Delete the <code>.old</code> folder once updates work.</p>
+<h3>Reboot on a schedule, or cancel it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>shutdown /r /t 600 /c &quot;Patching: reboot in 10 minutes&quot;
+shutdown /a</code></pre></div>
+<h2>Remote</h2>
+<h3>Can I reach it with PowerShell remoting</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-WSMan -ComputerName server01</code></pre></div>
+<h3>Turn remoting on</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enable-PSRemoting -Force</code></pre></div>
+<p class="note">It's already on for Windows Server. It listens on 5985 (HTTP) and 5986 (HTTPS).</p>
+<h3>Open a session on one machine</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enter-PSSession -ComputerName server01 -Credential (Get-Credential)</code></pre></div>
+<h3>Run a command on many machines</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>$servers = &#x27;server01&#x27;,&#x27;server02&#x27;   # EDIT
+Invoke-Command -ComputerName $servers -ScriptBlock { Get-Service Spooler } | Select-Object PSComputerName, Name, Status</code></pre></div>
+<h3>Install or remove a server feature</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WindowsFeature | Where-Object Installed
+Install-WindowsFeature -Name Web-Server -IncludeManagementTools</code></pre></div>
+<h3>Remove it</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Uninstall-WindowsFeature -Name Web-Server</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="aws-cli">AWS: CLI basics</h1>
+<p>Works in CloudShell or on any machine with AWS CLI v2. <strong>Run the first check before anything else, every time.</strong></p>
+<h2>Who am I</h2>
+<h3>Which account and role am I using</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws sts get-caller-identity
+aws configure list</code></pre></div>
+<p>Expect: The account ID you meant. If it's wrong, stop.</p>
+<h3>Set up single sign-on</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws configure sso
+aws sso login --profile dev</code></pre></div>
+<h3>Pick a profile and Region for this shell</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>export AWS_PROFILE=dev
+export AWS_REGION=us-east-1</code></pre></div>
+<p class="note">PowerShell: <code>$env:AWS_PROFILE = &#x27;dev&#x27;</code></p>
+<h3>Use a role in another account</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws configure set role_arn arn:aws:iam::444455556666:role/ops --profile ops
+aws configure set source_profile dev --profile ops
+aws sts get-caller-identity --profile ops</code></pre></div>
+<h2>Get useful output</h2>
+<h3>Pick the fields you want</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-instances --query &#x27;Reservations[].Instances[].[InstanceId,State.Name,InstanceType,PrivateIpAddress]&#x27; --output table</code></pre></div>
+<p class="note"><code>--query</code> filters after everything has downloaded. <code>--filters</code> filters on the server, so it's faster. Use both.</p>
+<h3>Run a command in every Region</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>for r in $(aws ec2 describe-regions --query &#x27;Regions[].RegionName&#x27; --output text); do
+  echo &quot;== $r&quot;
+  aws ec2 describe-instances --region &quot;$r&quot; --query &#x27;Reservations[].Instances[].InstanceId&#x27; --output text
+done</code></pre></div>
+<h3>Find anything by tag</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws resourcegroupstaggingapi get-resources --tag-filters Key=Environment,Values=prod --query &#x27;ResourceTagMappingList[].ResourceARN&#x27; --output text</code></pre></div>
+<h2>Errors</h2>
+<h3>Decode an "encoded authorization failure message"</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>MSG=&#x27;paste-the-encoded-message&#x27;   # EDIT
+aws sts decode-authorization-message --encoded-message &quot;$MSG&quot; --query DecodedMessage --output text | jq .</code></pre></div>
+<h3>Check permission without doing it</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 stop-instances --instance-ids i-0123456789abcdef0 --dry-run</code></pre></div>
+<p>Expect: <code>DryRunOperation</code> means you're allowed. <code>UnauthorizedOperation</code> means you aren't. EC2 commands support this; most other services don't.</p>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="aws-ec2">AWS: EC2</h1>
+<p>Find it, get into it, fix it.</p>
+<h2>Look</h2>
+<h3>Find an instance by name</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-instances --filters &#x27;Name=tag:Name,Values=*web*&#x27; --query &#x27;Reservations[].Instances[].[InstanceId,Tags[?Key==`Name`]|[0].Value,State.Name,PrivateIpAddress,PublicIpAddress]&#x27; --output table</code></pre></div>
+<h3>Find what owns an IP address</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-network-interfaces --filters Name=addresses.private-ip-address,Values=10.0.1.20 --query &#x27;NetworkInterfaces[].[NetworkInterfaceId,Description,Attachment.InstanceId]&#x27; --output table</code></pre></div>
+<h3>Health checks</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-instance-status --instance-ids i-0123456789abcdef0 --query &#x27;InstanceStatuses[].[SystemStatus.Status,InstanceStatus.Status]&#x27; --output text</code></pre></div>
+<p>Expect: <code>ok ok</code>. If the first one fails, it's AWS's hardware: stop and start to move hosts. If the second one fails, it's your operating system.</p>
+<h3>Boot log and screen of a machine you can't reach</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 get-console-output --instance-id i-0123456789abcdef0 --latest --output text
+aws ec2 get-console-screenshot --instance-id i-0123456789abcdef0 --query ImageData --output text | base64 -d &gt; screen.jpg</code></pre></div>
+<h2>Get in</h2>
+<h3>Open a shell with no SSH and no open ports</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ssm start-session --target i-0123456789abcdef0</code></pre></div>
+<p class="note">This needs the SSM agent, a role with <code>AmazonSSMManagedInstanceCore</code>, and the Session Manager plugin on your machine.</p>
+<h3>Tunnel to RDP or a database through an instance</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ssm start-session --target i-0123456789abcdef0 --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters &#x27;{&quot;host&quot;:[&quot;db.internal.example.com&quot;],&quot;portNumber&quot;:[&quot;5432&quot;],&quot;localPortNumber&quot;:[&quot;5432&quot;]}&#x27;</code></pre></div>
+<h3>Get the first Windows password</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 get-password-data --instance-id i-0123456789abcdef0 --priv-launch-key ~/.ssh/key.pem --query PasswordData --output text</code></pre></div>
+<h3>Why isn't it showing up in Systems Manager</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ssm describe-instance-information --query &#x27;InstanceInformationList[].[InstanceId,PingStatus,PlatformName,AgentVersion]&#x27; --output table</code></pre></div>
+<p class="note">Missing means one of three things: no instance role, no route to the SSM endpoints, or the agent isn't running.</p>
+<h2>Change</h2>
+<h3>Stop, start or reboot</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 stop-instances --instance-ids i-0123456789abcdef0
+aws ec2 wait instance-stopped --instance-ids i-0123456789abcdef0
+aws ec2 start-instances --instance-ids i-0123456789abcdef0</code></pre></div>
+<p class="note">Stopping releases the public IP unless it's an Elastic IP, and wipes instance store disks.</p>
+<h3>Resize an instance</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ID=i-0123456789abcdef0   # EDIT
+aws ec2 stop-instances --instance-ids &quot;$ID&quot;
+aws ec2 wait instance-stopped --instance-ids &quot;$ID&quot;
+aws ec2 modify-instance-attribute --instance-id &quot;$ID&quot; --instance-type Value=m7i.large
+aws ec2 start-instances --instance-ids &quot;$ID&quot;</code></pre></div>
+<p class="note">Stay on the same CPU architecture. Moving from x86 to Graviton needs a new AMI.</p>
+<h3>Snapshot a volume, then grow it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>VOL=vol-0123456789abcdef0   # EDIT
+aws ec2 create-snapshot --volume-id &quot;$VOL&quot; --description &#x27;before resize&#x27;
+aws ec2 modify-volume --volume-id &quot;$VOL&quot; --size 200
+aws ec2 describe-volumes-modifications --volume-ids &quot;$VOL&quot; --query &#x27;VolumesModifications[].[ModificationState,Progress]&#x27; --output text</code></pre></div>
+<p class="note">Wait for <code>optimizing</code>, then grow the filesystem: <a href="#linux-storage">Linux</a> or <a href="#windows-storage">Windows</a>. Volumes can't shrink.</p>
+<h3>Make an image</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 create-image --instance-id i-0123456789abcdef0 --name &quot;web-$(date +%F-%H%M)&quot; --no-reboot</code></pre></div>
+<p class="note"><code>--no-reboot</code> avoids downtime, but the filesystem may not be consistent.</p>
+<h3>Require IMDSv2</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --http-tokens required --http-endpoint enabled</code></pre></div>
+<h3>Allow IMDSv1 again</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --http-tokens optional</code></pre></div>
+<h3>Run a command on many instances</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CMD=$(aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:Environment,Values=dev --parameters &#x27;commands=[&quot;uptime&quot;]&#x27; --query Command.CommandId --output text)
+aws ssm list-command-invocations --command-id &quot;$CMD&quot; --details --query &#x27;CommandInvocations[].[InstanceId,Status,CommandPlugins[0].Output]&#x27; --output text</code></pre></div>
+<p class="note">For Windows, use <code>AWS-RunPowerShellScript</code>.</p>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="aws-s3">AWS: S3</h1>
+<p>Copy it, share it, lock it down, get it back.</p>
+<h2>Look</h2>
+<h3>Buckets, contents and total size</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 ls
+aws s3 ls s3://my-bucket/path/
+aws s3 ls s3://my-bucket --recursive --human-readable --summarize | tail -2</code></pre></div>
+<h3>Is this bucket public</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api get-public-access-block --bucket my-bucket
+aws s3api get-bucket-policy-status --bucket my-bucket</code></pre></div>
+<p>Expect: Four <code>true</code> values, and <code>&quot;IsPublic&quot;: false</code>.</p>
+<p class="note"><code>NoSuchBucketPolicy</code> just means that the bucket has no policy.</p>
+<h3>Read the bucket's policy, encryption and versioning</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api get-bucket-policy --bucket my-bucket --query Policy --output text | jq .
+aws s3api get-bucket-encryption --bucket my-bucket
+aws s3api get-bucket-versioning --bucket my-bucket</code></pre></div>
+<p class="note">Empty output from the last one means versioning was never turned on.</p>
+<h2>Move data</h2>
+<h3>Copy up and down</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 cp ./file.txt s3://my-bucket/path/
+aws s3 cp s3://my-bucket/path/file.txt .</code></pre></div>
+<h3>Preview a sync</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 sync ./site s3://my-bucket --delete --dryrun</code></pre></div>
+<h3>Sync a folder</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 sync ./site s3://my-bucket --delete</code></pre></div>
+<p class="note">**<code>--delete</code> removes anything in the bucket that isn't in the folder.** Always preview it.</p>
+<h3>Make a temporary download link</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 presign s3://my-bucket/report.pdf --expires-in 3600</code></pre></div>
+<p class="note">If you're using a role, the link dies when the role's session does, even if you asked for longer.</p>
+<h2>Protect</h2>
+<h3>Block all public access</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api put-public-access-block --bucket my-bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true</code></pre></div>
+<h3>Turn on versioning</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api put-bucket-versioning --bucket my-bucket --versioning-configuration Status=Enabled</code></pre></div>
+<h2>Recover</h2>
+<h3>Find a deleted file's versions</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api list-object-versions --bucket my-bucket --prefix path/file.txt --query &#x27;{Versions:Versions[].[VersionId,LastModified],DeleteMarkers:DeleteMarkers[].[VersionId,IsLatest]}&#x27;</code></pre></div>
+<h3>Bring back a deleted file</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api delete-object --bucket my-bucket --key path/file.txt --version-id DELETE_MARKER_VERSION_ID</code></pre></div>
+<p class="note">This only works if versioning was on. You're deleting the delete marker, so use its version ID and not the file's.</p>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="aws-iam">AWS: IAM</h1>
+<p>Who can do what, and why it says AccessDenied.</p>
+<h2>Look</h2>
+<h3>What a role can do, and who can use it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam get-role --role-name my-role --query Role.AssumeRolePolicyDocument
+aws iam list-attached-role-policies --role-name my-role
+aws iam list-role-policies --role-name my-role</code></pre></div>
+<h3>Read a managed policy</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ARN=arn:aws:iam::aws:policy/ReadOnlyAccess
+V=$(aws iam get-policy --policy-arn &quot;$ARN&quot; --query Policy.DefaultVersionId --output text)
+aws iam get-policy-version --policy-arn &quot;$ARN&quot; --version-id &quot;$V&quot; --query PolicyVersion.Document</code></pre></div>
+<h3>Old access keys, and users without MFA</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam generate-credential-report
+aws iam get-credential-report --query Content --output text | base64 -d | cut -d, -f1,4,8,9,10</code></pre></div>
+<p class="note">The report takes a few seconds to generate. If the second command says it isn't ready, run it again.</p>
+<h3>When a key was last used</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam get-access-key-last-used --access-key-id AKIAIOSFODNN7EXAMPLE</code></pre></div>
+<h2>Test before you attach</h2>
+<h3>Would this role be allowed to do that</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::111122223333:role/my-role --action-names s3:GetObject --resource-arns &#x27;arn:aws:s3:::my-bucket/*&#x27; --query &#x27;EvaluationResults[].[EvalActionName,EvalDecision]&#x27; --output text</code></pre></div>
+<p>Expect: <code>s3:GetObject allowed</code>. The same tool has a web page: <a href="https://policysim.aws.amazon.com/">IAM policy simulator</a>.</p>
+<h3>Check a policy file for mistakes</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file://policy.json --query &#x27;findings[].[findingType,issueCode,findingDetails]&#x27; --output text</code></pre></div>
+<p>Expect: No output means no findings.</p>
+<h2>AccessDenied</h2>
+<h3>See what was denied, and to whom</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=RunInstances --max-results 5 --query &#x27;Events[].CloudTrailEvent&#x27; --output text</code></pre></div>
+<p class="note">Check in this order: the error text (it often names the policy type), an explicit deny, the service control policy, the permissions boundary, the resource's own policy, then the KMS key policy. An allow never beats an explicit deny.</p>
+<h2>Change</h2>
+<h3>Create a role for EC2 with Session Manager access</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>cat &gt; trust.json &lt;&lt;&#x27;JSON&#x27;
+{&quot;Version&quot;:&quot;2012-10-17&quot;,&quot;Statement&quot;:[{&quot;Effect&quot;:&quot;Allow&quot;,&quot;Principal&quot;:{&quot;Service&quot;:&quot;ec2.amazonaws.com&quot;},&quot;Action&quot;:&quot;sts:AssumeRole&quot;}]}
+JSON
+aws iam create-role --role-name ec2-ssm --assume-role-policy-document file://trust.json
+aws iam attach-role-policy --role-name ec2-ssm --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+aws iam create-instance-profile --instance-profile-name ec2-ssm
+aws iam add-role-to-instance-profile --instance-profile-name ec2-ssm --role-name ec2-ssm</code></pre></div>
+<h3>Attach it to a running instance</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 associate-iam-instance-profile --instance-id i-0123456789abcdef0 --iam-instance-profile Name=ec2-ssm</code></pre></div>
+<h3>Turn off a leaked access key now</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam update-access-key --user-name jdoe --access-key-id AKIAIOSFODNN7EXAMPLE --status Inactive</code></pre></div>
+<p class="note">Then find out what it did in CloudTrail, and check for new users, keys and roles. Temporary sessions made with that key keep working until they expire.</p>
+<h3>Turn it back on</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws iam update-access-key --user-name jdoe --access-key-id AKIAIOSFODNN7EXAMPLE --status Active</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="aws-vpc">AWS: VPC and load balancers</h1>
+<p>When two things in AWS can't talk to each other.</p>
+<h2>Look</h2>
+<h3>VPCs and subnets</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-vpcs --query &#x27;Vpcs[].[VpcId,CidrBlock,Tags[?Key==`Name`]|[0].Value]&#x27; --output table
+aws ec2 describe-subnets --filters Name=vpc-id,Values=vpc-0123456789abcdef0 --query &#x27;Subnets[].[SubnetId,AvailabilityZone,CidrBlock,AvailableIpAddressCount]&#x27; --output table</code></pre></div>
+<h3>Routes for one subnet</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-route-tables --filters Name=association.subnet-id,Values=subnet-0123456789abcdef0 --query &#x27;RouteTables[].Routes[]&#x27; --output table</code></pre></div>
+<p class="note">Empty output means the subnet uses the VPC's main route table. A public subnet has <code>0.0.0.0/0</code> going to an <code>igw-</code>.</p>
+<h3>Security group rules</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-security-group-rules --filters Name=group-id,Values=sg-0123456789abcdef0 --query &#x27;SecurityGroupRules[].[IsEgress,IpProtocol,FromPort,ToPort,CidrIpv4,ReferencedGroupInfo.GroupId]&#x27; --output table</code></pre></div>
+<h3>Security groups open to the internet</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query &#x27;SecurityGroups[].[GroupId,GroupName]&#x27; --output table</code></pre></div>
+<h3>What's using a security group</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-network-interfaces --filters Name=group-id,Values=sg-0123456789abcdef0 --query &#x27;NetworkInterfaces[].[NetworkInterfaceId,InterfaceType,Description]&#x27; --output table</code></pre></div>
+<h2>Change</h2>
+<h3>Allow a port from one network</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 authorize-security-group-ingress --group-id sg-0123456789abcdef0 --protocol tcp --port 443 --cidr 10.0.0.0/8</code></pre></div>
+<h3>Remove that rule</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 revoke-security-group-ingress --group-id sg-0123456789abcdef0 --protocol tcp --port 443 --cidr 10.0.0.0/8</code></pre></div>
+<h2>Can A reach B</h2>
+<h3>Let AWS trace the path</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>P=$(aws ec2 create-network-insights-path --source i-0123456789abcdef0 --destination i-0fedcba9876543210 --protocol tcp --destination-port 443 --query NetworkInsightsPath.NetworkInsightsPathId --output text)
+A=$(aws ec2 start-network-insights-analysis --network-insights-path-id &quot;$P&quot; --query NetworkInsightsAnalysis.NetworkInsightsAnalysisId --output text)
+sleep 30
+aws ec2 describe-network-insights-analyses --network-insights-analysis-ids &quot;$A&quot; --query &#x27;NetworkInsightsAnalyses[].[Status,NetworkPathFound,Explanations[0].ExplanationCode]&#x27; --output text</code></pre></div>
+<p>Expect: <code>succeeded True</code>. When it's <code>False</code>, the last value names what's blocking it. Each analysis has a small charge.</p>
+<p class="note">By hand, check: the route both ways, the security group on both ends, network ACLs (they need the return ports 1024-65535 open), the firewall on the host, then whether anything is listening.</p>
+<h2>Load balancers</h2>
+<h3>Why is a target unhealthy</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>TG=arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/web/0123456789abcdef   # EDIT
+aws elbv2 describe-target-health --target-group-arn &quot;$TG&quot; --query &#x27;TargetHealthDescriptions[].[Target.Id,TargetHealth.State,TargetHealth.Reason,TargetHealth.Description]&#x27; --output table</code></pre></div>
+<p class="note"><code>Target.Timeout</code> is usually a security group. <code>Target.ResponseCodeMismatch</code> is the wrong path, or an app error.</p>
+<p class="note">502: the target closed the connection or sent garbage. 503: no healthy targets. 504: the target was too slow.</p>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="aws-operations">AWS: logs, databases and cost</h1>
+<p>The rest of the daily list.</p>
+<h2>Logs</h2>
+<h3>Tail a log group</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws logs tail /aws/lambda/my-function --since 1h --follow</code></pre></div>
+<h3>Search a log group for errors</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws logs filter-log-events --log-group-name /aws/lambda/my-function --filter-pattern &#x27;?ERROR ?Exception&#x27; --start-time &quot;$(date -d &#x27;1 hour ago&#x27; +%s)000&quot; --query &#x27;events[].message&#x27; --output text</code></pre></div>
+<p class="note">On macOS, use <code>$(date -v-1H +%s)000</code>.</p>
+<h3>Log groups that keep everything forever</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws logs describe-log-groups --query &#x27;logGroups[?!retentionInDays].[logGroupName,storedBytes]&#x27; --output table</code></pre></div>
+<h3>Set retention</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws logs put-retention-policy --log-group-name /aws/lambda/my-function --retention-in-days 30</code></pre></div>
+<p class="note">This deletes anything older than 30 days.</p>
+<h3>Who changed this resource</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue=sg-0123456789abcdef0 --query &#x27;Events[].[EventTime,Username,EventName]&#x27; --output table</code></pre></div>
+<p class="note">This covers the last 90 days in one Region. Data events, such as S3 object reads, aren't included.</p>
+<h2>RDS</h2>
+<h3>Databases and their endpoints</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws rds describe-db-instances --query &#x27;DBInstances[].[DBInstanceIdentifier,Engine,EngineVersion,DBInstanceStatus,MultiAZ,Endpoint.Address]&#x27; --output table</code></pre></div>
+<h3>Take a snapshot</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws rds create-db-snapshot --db-instance-identifier mydb --db-snapshot-identifier &quot;mydb-$(date +%F-%H%M)&quot;</code></pre></div>
+<h3>Restore to a point in time</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws rds restore-db-instance-to-point-in-time --source-db-instance-identifier mydb --target-db-instance-identifier mydb-restored --use-latest-restorable-time</code></pre></div>
+<p class="note">This always creates a <strong>new</strong> instance with a new endpoint. Set its security group and parameter group yourself.</p>
+<h2>Lambda</h2>
+<h3>Run a function and see its log</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws lambda invoke --function-name my-function --cli-binary-format raw-in-base64-out --payload &#x27;{&quot;test&quot;:true}&#x27; --log-type Tail --query LogResult --output text out.json | base64 -d</code></pre></div>
+<p class="note">This really runs the function.</p>
+<h2>Cost</h2>
+<h3>This month's cost by service</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ce get-cost-and-usage --time-period &quot;Start=$(date +%Y-%m-01),End=$(date -d tomorrow +%F)&quot; --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --query &#x27;ResultsByTime[].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]&#x27; --output table</code></pre></div>
+<p class="note">AWS charges a small fee for each Cost Explorer API request.</p>
+<h3>Easy waste: loose volumes and idle addresses</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-volumes --filters Name=status,Values=available --query &#x27;Volumes[].[VolumeId,Size,CreateTime]&#x27; --output table
+aws ec2 describe-addresses --query &#x27;Addresses[?!AssociationId].[PublicIp,AllocationId]&#x27; --output table</code></pre></div>
+<p class="note">Both check one Region. Loop over Regions with the recipe in <a href="#aws-cli">AWS CLI basics</a>.</p>
+<p class="note">Status: draft, 2026-12-22. Not run against an account. Options and parameters were accepted by the AWS CLI offline, except <code>s3</code>, <code>configure</code>, <code>sso</code>, <code>logs tail</code>, <code>ssm start-session</code>, <code>lambda invoke</code> and <code>ecr</code>/<code>eks</code> login commands, which have no offline check.</p>
+<h1 class="page" id="azure-basics">Azure: CLI basics, access and storage</h1>
+<p>Works in Azure Cloud Shell or anywhere the <code>az</code> CLI is installed.</p>
+<h2>Who am I</h2>
+<h3>Which subscription am I using</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az account show --query &#x27;{name:name, id:id, user:user.name}&#x27; --output table</code></pre></div>
+<p>Expect: The subscription you meant. If it's wrong, stop.</p>
+<h3>Sign in and choose a subscription</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az login
+az account list --output table
+az account set --subscription &#x27;My Subscription&#x27;</code></pre></div>
+<p class="note">On a machine with no browser: <code>az login --use-device-code</code>.</p>
+<h2>Find things</h2>
+<h3>Everything in a resource group</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az resource list --resource-group my-rg --output table</code></pre></div>
+<h3>Find resources by tag</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az resource list --tag env=prod --query &#x27;[].{name:name, type:type, rg:resourceGroup}&#x27; --output table</code></pre></div>
+<h3>Search every subscription at once</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az graph query -q &quot;Resources | where type =~ &#x27;microsoft.compute/virtualmachines&#x27; | project name, resourceGroup, location, subscriptionId&quot; --output table</code></pre></div>
+<p class="note">The first use offers to install the <code>resource-graph</code> extension.</p>
+<h3>Who changed what, last day</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az monitor activity-log list --resource-group my-rg --offset 1d --query &#x27;[].{time:eventTimestamp, who:caller, what:operationName.localizedValue, status:status.value}&#x27; --output table</code></pre></div>
+<h2>Access</h2>
+<h3>Who has access here</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az role assignment list --resource-group my-rg --include-inherited --query &#x27;[].{who:principalName, role:roleDefinitionName, scope:scope}&#x27; --output table</code></pre></div>
+<h3>Grant a role on one resource group</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SCOPE=$(az group show --name my-rg --query id --output tsv)
+az role assignment create --assignee user@example.com --role Reader --scope &quot;$SCOPE&quot;</code></pre></div>
+<h3>Take it away</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>SCOPE=$(az group show --name my-rg --query id --output tsv)
+az role assignment delete --assignee user@example.com --role Reader --scope &quot;$SCOPE&quot;</code></pre></div>
+<p class="note">Changes can take a few minutes to work. Owner doesn't include reading blob data: that needs a role such as Storage Blob Data Reader.</p>
+<h2>Storage</h2>
+<h3>List files in a container</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az storage blob list --account-name mystorageacct --container-name data --auth-mode login --query &#x27;[].{name:name, size:properties.contentLength}&#x27; --output table</code></pre></div>
+<h3>Upload and download</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az storage blob upload --account-name mystorageacct --container-name data --name report.pdf --file ./report.pdf --auth-mode login
+az storage blob download --account-name mystorageacct --container-name data --name report.pdf --file ./report.pdf --auth-mode login</code></pre></div>
+<h3>Is public blob access allowed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az storage account list --query &#x27;[].{name:name, publicBlob:allowBlobPublicAccess, tls:minimumTlsVersion}&#x27; --output table</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Not run against a subscription. Commands and options match the Azure CLI 2.94 help.</p>
+<h1 class="page" id="azure-vms-networking">Azure: VMs and networking</h1>
+<p>Find it, get into it, and work out what's blocking it.</p>
+<h2>VMs</h2>
+<h3>VMs with power state and addresses</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm list --show-details --query &#x27;[].{name:name, rg:resourceGroup, state:powerState, private:privateIps, public:publicIps, size:hardwareProfile.vmSize}&#x27; --output table</code></pre></div>
+<h3>Start, restart and stop</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm start --resource-group my-rg --name my-vm
+az vm restart --resource-group my-rg --name my-vm
+az vm deallocate --resource-group my-rg --name my-vm</code></pre></div>
+<p class="note">Use <code>deallocate</code>, not <code>stop</code>. A stopped VM that isn't deallocated is still billed.</p>
+<h3>Run a command inside a VM you can't log in to</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm run-command invoke --resource-group my-rg --name my-vm --command-id RunShellScript --scripts &#x27;uptime&#x27; &#x27;df -h&#x27;</code></pre></div>
+<p class="note">For Windows: <code>--command-id RunPowerShellScript --scripts &#x27;Get-Service&#x27;</code>.</p>
+<h3>Reset a login</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm user update --resource-group my-rg --name my-vm --username azureuser --ssh-key-value ~/.ssh/id_ed25519.pub</code></pre></div>
+<p class="note">For Windows, use <code>--password</code>. Avoid leaving the password in your shell history.</p>
+<h3>See the boot log</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm boot-diagnostics get-boot-log --resource-group my-rg --name my-vm</code></pre></div>
+<h3>Resize a VM</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm list-vm-resize-options --resource-group my-rg --name my-vm --output table
+az vm resize --resource-group my-rg --name my-vm --size Standard_D4s_v5</code></pre></div>
+<p class="note">This restarts the VM. If the size isn't listed, deallocate the VM and look again.</p>
+<h3>Grow a disk</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm deallocate --resource-group my-rg --name my-vm
+az disk update --resource-group my-rg --name my-disk --size-gb 256
+az vm start --resource-group my-rg --name my-vm</code></pre></div>
+<p class="note">Then grow the filesystem: <a href="#linux-storage">Linux</a> or <a href="#windows-storage">Windows</a>. Disks can't shrink.</p>
+<h2>Networking</h2>
+<h3>Networks and subnets</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network vnet list --query &#x27;[].{name:name, rg:resourceGroup, space:addressSpace.addressPrefixes[0]}&#x27; --output table
+az network vnet subnet list --resource-group my-rg --vnet-name my-vnet --query &#x27;[].{name:name, prefix:addressPrefix}&#x27; --output table</code></pre></div>
+<h3>Firewall rules and routes that really apply to a VM</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network nic list-effective-nsg --resource-group my-rg --name my-nic
+az network nic show-effective-route-table --resource-group my-rg --name my-nic --output table</code></pre></div>
+<p class="note">The VM must be running. The subnet's rules and the network card's rules both apply.</p>
+<h3>Would this traffic be allowed</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network watcher test-ip-flow --resource-group my-rg --vm my-vm --direction Inbound --protocol TCP --local 10.0.1.4:443 --remote 203.0.113.10:50000</code></pre></div>
+<p>Expect: <code>Allow</code> or <code>Deny</code>, and the name of the rule that decided.</p>
+<h3>Allow a port</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network nsg rule create --resource-group my-rg --nsg-name my-nsg --name AllowHttpsIn --priority 200 --direction Inbound --access Allow --protocol Tcp --destination-port-ranges 443 --source-address-prefixes 10.0.0.0/8</code></pre></div>
+<h3>Remove that rule</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network nsg rule delete --resource-group my-rg --nsg-name my-nsg --name AllowHttpsIn</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Not run against a subscription. Commands and options match the Azure CLI 2.94 help.</p>
+<h1 class="page" id="docker">Docker</h1>
+<h2>Look</h2>
+<h3>Containers, including the dead ones</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker ps -a</code></pre></div>
+<h3>Why did it stop</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker logs --tail 100 my-app
+docker inspect my-app --format &#x27;{{.State.ExitCode}} OOM={{.State.OOMKilled}} {{.State.Error}}&#x27;</code></pre></div>
+<p class="note">137 is killed, often out of memory. 143 is a normal stop. 127 is command not found. 1 is the app's own error: read the log.</p>
+<h3>Live CPU and memory</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker stats --no-stream</code></pre></div>
+<h3>Its IP address and mounts</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker inspect my-app --format &#x27;{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}&#x27;
+docker inspect my-app --format &#x27;{{json .Mounts}}&#x27;</code></pre></div>
+<h2>Run</h2>
+<h3>Start a container that survives reboots</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker run -d --name my-app --restart unless-stopped -p 8080:80 nginx:stable</code></pre></div>
+<p class="note">This port is open to your whole network, and Docker bypasses <code>ufw</code>. For this machine only, use <code>-p 127.0.0.1:8080:80</code>.</p>
+<h3>Get a shell inside</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker exec -it my-app sh</code></pre></div>
+<h3>Copy files in or out</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker cp my-app:/etc/nginx/nginx.conf ./nginx.conf</code></pre></div>
+<h3>Remove it</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker rm -f my-app</code></pre></div>
+<h2>Build</h2>
+<h3>Build, tag and push</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker build -t registry.example.com/my-app:1.0.0 .
+docker push registry.example.com/my-app:1.0.0</code></pre></div>
+<h3>Log in to Amazon ECR</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 111122223333.dkr.ecr.us-east-1.amazonaws.com</code></pre></div>
+<h2>Compose</h2>
+<h3>Start, follow and stop a stack</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker compose up -d
+docker compose logs -f --tail 50
+docker compose down</code></pre></div>
+<p class="note"><code>docker compose down -v</code> also deletes the volumes, <strong>and the data in them</strong>.</p>
+<h2>Clean up</h2>
+<h3>What's using the space</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker system df</code></pre></div>
+<h3>Remove stopped containers and dangling images</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker system prune</code></pre></div>
+<p class="note">Adding <code>-a</code> removes every image not in use. Adding <code>--volumes</code> deletes data.</p>
+<p class="note">Status: draft, 2026-12-22. Options accepted by Docker 29. Not run against containers.</p>
+<h1 class="page" id="kubernetes">Kubernetes</h1>
+<h2>Where am I</h2>
+<h3>Which cluster and namespace</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl config get-contexts
+kubectl config current-context</code></pre></div>
+<p>Expect: The cluster you meant. If it's wrong, stop.</p>
+<h3>Switch cluster or namespace</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl config use-context my-cluster
+kubectl config set-context --current --namespace my-app</code></pre></div>
+<h3>Connect to a cloud cluster</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws eks update-kubeconfig --name my-cluster --region us-east-1
+az aks get-credentials --resource-group my-rg --name my-cluster</code></pre></div>
+<h2>What's broken</h2>
+<h3>Pods that aren't running</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded</code></pre></div>
+<p class="note">A crash-looping pod can still count as Running. Check the RESTARTS column in <code>kubectl get pods -A</code> too.</p>
+<h3>Why is this pod stuck</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl describe pod my-pod
+kubectl logs my-pod --previous
+kubectl get events --sort-by=.lastTimestamp | tail -20</code></pre></div>
+<p class="note"><code>Pending</code>: no room, or no matching node. <code>ImagePullBackOff</code>: wrong image name, or no registry access. <code>CrashLoopBackOff</code>: the app is exiting, so read the previous log. <code>OOMKilled</code>: raise the memory limit.</p>
+<h3>Follow logs from a whole deployment</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl logs -f deployment/my-app --all-containers --tail 50</code></pre></div>
+<h3>Why doesn't the service answer</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl get endpointslices -l kubernetes.io/service-name=my-service
+kubectl get pods --show-labels</code></pre></div>
+<p class="note">No endpoints means that the service's selector doesn't match the pod labels, or the pods aren't ready.</p>
+<h3>Node health and usage</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl get nodes -o wide
+kubectl top nodes
+kubectl top pods -A --sort-by=memory</code></pre></div>
+<p class="note"><code>top</code> needs metrics-server.</p>
+<h2>Get in</h2>
+<h3>Open a shell, or reach a port</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl exec -it my-pod -- sh
+kubectl port-forward service/my-service 8080:80</code></pre></div>
+<h3>Debug a pod that has no shell</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl debug -it my-pod --image=busybox --target=my-container</code></pre></div>
+<h2>Change</h2>
+<h3>Preview a change</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl diff -f app.yaml</code></pre></div>
+<h3>Apply it and watch</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl apply -f app.yaml
+kubectl rollout status deployment/my-app</code></pre></div>
+<h3>Roll back</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl rollout undo deployment/my-app</code></pre></div>
+<h3>Restart or scale</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl rollout restart deployment/my-app
+kubectl scale deployment/my-app --replicas=3</code></pre></div>
+<h3>Empty a node for maintenance</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl drain my-node --ignore-daemonsets --delete-emptydir-data</code></pre></div>
+<h3>Put it back</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl uncordon my-node</code></pre></div>
+<h3>Can I do that</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl auth can-i delete pods -n my-app</code></pre></div>
+<h3>Read a secret</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl get secret my-secret -o jsonpath=&#x27;{.data.password}&#x27; | base64 -d</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. Options accepted by kubectl 1.31. Not run against a cluster.</p>
+<h1 class="page" id="git">Git</h1>
+<p>Including how to get out of trouble.</p>
+<h2>Daily</h2>
+<h3>What changed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>git status -sb
+git diff
+git log --oneline --graph -15</code></pre></div>
+<h3>Branch, commit and push</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git switch -c fix/login-error
+git add -p
+git commit -m &quot;Fix login error&quot;
+git push -u origin HEAD</code></pre></div>
+<h3>Update your branch from main</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git fetch origin
+git rebase origin/main</code></pre></div>
+<p class="note">If it goes wrong: <code>git rebase --abort</code>. Don't rebase a branch that other people are using.</p>
+<h2>Undo</h2>
+<h3>Fix the last commit, before pushing</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git commit --amend</code></pre></div>
+<h3>Undo the last commit but keep the work</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git reset --soft HEAD~1</code></pre></div>
+<h3>Undo a commit that's already pushed</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git revert HEAD</code></pre></div>
+<p class="note">This adds a new commit that reverses the old one, so nobody else's history breaks.</p>
+<h3>Throw away changes to one file</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git restore path/to/file</code></pre></div>
+<p class="note"><strong>You can't get these changes back.</strong></p>
+<h3>Unstage a file</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git restore --staged path/to/file</code></pre></div>
+<h2>Rescue</h2>
+<h3>Find a "lost" commit</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>git reflog -20</code></pre></div>
+<h3>Bring it back</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SHA=abc1234   # EDIT: from the reflog
+git branch rescue &quot;$SHA&quot;</code></pre></div>
+<h3>Put work aside for a minute</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>git stash push -u -m &quot;half done&quot;
+git stash list
+git stash pop</code></pre></div>
+<h3>Who changed this line, and when did this text appear</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>git blame -L 10,20 path/to/file
+git log -S &#x27;search text&#x27; --oneline</code></pre></div>
+<h3>Did I commit a secret</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>git log --all --oneline -- .env</code></pre></div>
+<p class="note">If yes, <strong>change the secret first</strong>. Deleting it from history doesn't help once it's been pushed.</p>
+<p class="note">Status: draft, 2026-12-22. Run in a test repository.</p>
+<h1 class="page" id="terraform">Terraform</h1>
+<p>OpenTofu takes the same commands: replace <code>terraform</code> with <code>tofu</code>.</p>
+<h2>The loop</h2>
+<h3>Set up a folder</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform init</code></pre></div>
+<h3>Check, then preview</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform fmt -check -recursive
+terraform validate
+terraform plan -out tfplan</code></pre></div>
+<p>Expect: Read the last line: <code>Plan: X to add, Y to change, Z to destroy</code>. Look for <code>must be replaced</code>, which means delete and recreate.</p>
+<h3>Apply exactly what you previewed</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform apply tfplan</code></pre></div>
+<h3>Apply different values per environment</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform plan -var-file=prod.tfvars -out tfplan</code></pre></div>
+<h2>State</h2>
+<h3>What does Terraform manage</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state list
+terraform state show aws_instance.web</code></pre></div>
+<h3>Back up the state before touching it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state pull &gt; &quot;state-$(date +%F-%H%M).json&quot;</code></pre></div>
+<p class="note">State holds secrets in plain text. Don't commit this file.</p>
+<h3>Rename something without destroying it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state mv aws_instance.web aws_instance.frontend
+terraform plan</code></pre></div>
+<p>Expect: <code>No changes</code>, once the code uses the new name.</p>
+<h3>Bring an existing resource under Terraform</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform import aws_s3_bucket.logs my-existing-bucket
+terraform plan</code></pre></div>
+<h3>Stop managing a resource without deleting it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state rm aws_instance.legacy</code></pre></div>
+<p class="note">Remove it from the code as well, or the next apply creates a new one.</p>
+<h2>Trouble</h2>
+<h3>Has someone changed things by hand</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform plan -refresh-only</code></pre></div>
+<h3>Rebuild one broken resource</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform apply -replace=aws_instance.web</code></pre></div>
+<h3>Clear a stuck lock</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform force-unlock LOCK_ID</code></pre></div>
+<p class="note">First make sure that nobody else is running an apply. The lock ID is in the error message.</p>
+<h3>Get debug output</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>TF_LOG=DEBUG terraform plan 2&gt; debug.log</code></pre></div>
+<p class="note">The log can contain secrets.</p>
+<h3>Destroy everything in this folder</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform plan -destroy
+terraform destroy</code></pre></div>
+<p class="note"><strong>There's no undo.</strong> Read the plan first.</p>
+<p class="note">Status: draft, 2026-12-22. Options accepted by OpenTofu 1.9. Not run against real infrastructure.</p>
+<h1 class="page" id="databases-mysql-postgres">MySQL and PostgreSQL</h1>
+<h2>PostgreSQL</h2>
+<h3>Connect</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>psql &quot;host=db.example.com dbname=app user=admin sslmode=require&quot;</code></pre></div>
+<p class="note">Inside psql: <code>\l</code> databases, <code>\dt</code> tables, <code>\du</code> roles, <code>\d name</code> describe, <code>\x</code> wide output, <code>\q</code> quit.</p>
+<h3>What's running right now</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pid, usename, state, now() - query_start AS runtime, left(query, 80) AS query
+FROM pg_stat_activity WHERE state &lt;&gt; &#x27;idle&#x27; ORDER BY runtime DESC;</code></pre></div>
+<h3>Who's blocking whom</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pid, pg_blocking_pids(pid) AS blocked_by, left(query, 80) AS query
+FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;</code></pre></div>
+<h3>Cancel a query, or end the session</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pg_cancel_backend(12345);
+SELECT pg_terminate_backend(12345);</code></pre></div>
+<p class="note">Try cancel first. Terminate drops the connection and rolls back its transaction.</p>
+<h3>Biggest tables</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT relname, pg_size_pretty(pg_total_relation_size(relid)) AS size
+FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 10;</code></pre></div>
+<h3>Create a read-only user</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CREATE ROLE report LOGIN;
+\password report
+GRANT CONNECT ON DATABASE app TO report;
+GRANT USAGE ON SCHEMA public TO report;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO report;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO report;</code></pre></div>
+<p class="note">The last line covers future tables, but only those created by the role that runs it.</p>
+<h3>Back up one database</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>pg_dump -h db.example.com -U admin -Fc -f app.dump app</code></pre></div>
+<h3>Restore into a new database</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>createdb -h db.example.com -U admin app_restore
+pg_restore -h db.example.com -U admin -d app_restore --no-owner app.dump</code></pre></div>
+<p class="note"><code>pg_dump</code> doesn't include roles. Use <code>pg_dumpall --roles-only</code> for those.</p>
+<h2>MySQL</h2>
+<h3>Connect</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>mysql -h db.example.com -u admin -p --ssl-mode=REQUIRED app</code></pre></div>
+<h3>What's running right now</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SHOW FULL PROCESSLIST;</code></pre></div>
+<h3>Who's blocking whom</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT waiting_pid, waiting_query, blocking_pid, blocking_query FROM sys.innodb_lock_waits;</code></pre></div>
+<h3>Kill a query, or the whole connection</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>KILL QUERY 12345;
+KILL 12345;</code></pre></div>
+<h3>Biggest tables</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT table_schema, table_name, ROUND((data_length + index_length)/1024/1024) AS mb
+FROM information_schema.tables ORDER BY data_length + index_length DESC LIMIT 10;</code></pre></div>
+<h3>Create a read-only user</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CREATE USER &#x27;report&#x27;@&#x27;10.0.%&#x27; IDENTIFIED BY &#x27;CHANGE_ME&#x27;;
+GRANT SELECT ON app.* TO &#x27;report&#x27;@&#x27;10.0.%&#x27;;
+SHOW GRANTS FOR &#x27;report&#x27;@&#x27;10.0.%&#x27;;</code></pre></div>
+<p class="note">In MySQL the host is part of the user. <code>&#x27;report&#x27;@&#x27;localhost&#x27;</code> is a different account.</p>
+<h3>Back up one database without locking it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>mysqldump -h db.example.com -u admin -p --single-transaction --routines --triggers app &gt; app.sql</code></pre></div>
+<p class="note"><code>--single-transaction</code> is only consistent for InnoDB tables.</p>
+<h3>Restore into a new database</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>mysql -h db.example.com -u admin -p -e &#x27;CREATE DATABASE app_restore&#x27;
+mysql -h db.example.com -u admin -p app_restore &lt; app.sql</code></pre></div>
+<p class="note">Status: draft, 2026-12-22. PostgreSQL recipes run on version 16. MySQL recipes not run.</p>
+<h1 class="page" id="databases-sql-server">SQL Server</h1>
+<p>Run these in SSMS or <code>sqlcmd</code>.</p>
+<h2>Look</h2>
+<h3>Version and edition</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT @@VERSION;
+SELECT SERVERPROPERTY(&#x27;ProductVersion&#x27;) AS version, SERVERPROPERTY(&#x27;Edition&#x27;) AS edition;</code></pre></div>
+<h3>What's running, and what's blocking it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT r.session_id, r.blocking_session_id, r.status, r.wait_type, r.total_elapsed_time/1000 AS seconds, t.text
+FROM sys.dm_exec_requests r CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
+WHERE r.session_id &lt;&gt; @@SPID ORDER BY r.total_elapsed_time DESC;</code></pre></div>
+<p class="note">Start with a session that blocks others and isn't blocked itself.</p>
+<h3>When was each database last backed up</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT d.name, d.recovery_model_desc,
+  MAX(CASE WHEN b.type = &#x27;D&#x27; THEN b.backup_finish_date END) AS last_full,
+  MAX(CASE WHEN b.type = &#x27;L&#x27; THEN b.backup_finish_date END) AS last_log
+FROM sys.databases d LEFT JOIN msdb.dbo.backupset b ON b.database_name = d.name
+GROUP BY d.name, d.recovery_model_desc ORDER BY last_full;</code></pre></div>
+<p class="note">A database in FULL recovery with no log backups has a log file that never stops growing.</p>
+<h3>File sizes for every database</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT DB_NAME(database_id) AS db, name, type_desc, size/128 AS size_mb, physical_name
+FROM sys.master_files ORDER BY size DESC;</code></pre></div>
+<h3>Why won't the log file shrink</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT name, log_reuse_wait_desc FROM sys.databases;</code></pre></div>
+<h2>Back up and restore</h2>
+<h3>Back up without disturbing the normal backup chain</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>BACKUP DATABASE [App] TO DISK = N&#x27;D:\Backup\App_copy.bak&#x27; WITH COPY_ONLY, COMPRESSION, CHECKSUM, STATS = 10;</code></pre></div>
+<h3>Check a backup file and see what's in it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>RESTORE VERIFYONLY FROM DISK = N&#x27;D:\Backup\App_copy.bak&#x27; WITH CHECKSUM;
+RESTORE FILELISTONLY FROM DISK = N&#x27;D:\Backup\App_copy.bak&#x27;;</code></pre></div>
+<p class="note">Only a real restore proves that a backup works.</p>
+<h3>Restore next to the original</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>RESTORE DATABASE [App_Restore] FROM DISK = N&#x27;D:\Backup\App_copy.bak&#x27;
+WITH MOVE N&#x27;App&#x27; TO N&#x27;D:\Data\App_Restore.mdf&#x27;,
+     MOVE N&#x27;App_log&#x27; TO N&#x27;L:\Log\App_Restore.ldf&#x27;, RECOVERY, STATS = 10;</code></pre></div>
+<p class="note">The names after <code>MOVE</code> come from the <code>LogicalName</code> column of <code>RESTORE FILELISTONLY</code>.</p>
+<h2>Users</h2>
+<h3>Give a Windows group read access</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CREATE LOGIN [CORP\Report Readers] FROM WINDOWS;
+USE [App];
+CREATE USER [CORP\Report Readers] FOR LOGIN [CORP\Report Readers];
+ALTER ROLE db_datareader ADD MEMBER [CORP\Report Readers];</code></pre></div>
+<h3>Fix a user that lost its login after a restore</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>USE [App];
+ALTER USER [appuser] WITH LOGIN = [appuser];</code></pre></div>
+<h3>End a session</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">SQL Server instance</span><span class="chip">T-SQL</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>KILL 55;</code></pre></div>
+<p class="note">A long transaction rolls back first, and that can take as long as it had been running.</p>
+<p class="note">Status: draft, 2026-12-22. Not run.</p></main><script>document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+const t=b.closest('.cmd').querySelector('code').textContent+'\n';let ok=true;
+try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;
+document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}
+b.textContent=ok?'Copied':'Copy failed';b.classList.add('done');
+setTimeout(()=>{b.textContent='Copy';b.classList.remove('done')},1500)}));</script></body></html>

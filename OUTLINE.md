@@ -1,0 +1,2284 @@
+# IT Master Repo: full outline
+
+Structure spec for a reference repo covering what a hands-on cloud engineer needs. Agents create every folder and file listed here and write the content.
+
+246 folders and 833 files, plus a README.md in every folder and the standard files inside macro folders.
+
+## How to read this
+
+- **Bold names ending in /** are folders. Every folder gets a README.md that indexes its contents.
+- Names in `code` are files. The extension is the format. Text after the colon is the file's purpose.
+- *Italic* sub-items under a file are what it must cover. Under a folder, they are notes for the whole section.
+- `(verify)` marks fast-moving facts (service names, retirements, limits, dates). Check them against current official docs; don't write them from memory.
+- Folder macros: `@tfmodule` = main.tf, variables.tf, outputs.tf, versions.tf, README.md. `@lambda` = handler.py, execution-policy.json (least-privilege role for exactly what the handler calls), README.md. `@ansible-role` = tasks/main.yml, defaults/main.yml, handlers/main.yml, meta/main.yml, README.md.
+
+## Organizing rules
+
+1. Clouds are grouped by capability (foundations, identity, networking, compute, storage...). Azure and GCP mirror AWS where concepts map and say so where they don't.
+2. Organize by outcome, not tool. A task file shows the GPO, PowerShell and registry methods together. Every registry change is also listed in windows/registry/tweaks-index.md.
+3. Vendor-neutral fundamentals (networking/, security/, databases/, containers/) are separate from managed services under each cloud. They link to each other instead of repeating content.
+4. Linux is organized by function. Distro differences go in a table inside each topic.
+5. triage/ is the symptom-first entry point: decision trees that route into domain runbooks.
+
+## Conventions for agents
+
+- Runbook sections: when to use, risk and impact, prerequisites, pre-checks, procedure (exact command and expected output per step), verification, rollback, escalation.
+- Cite official sources for every command, limit and default. Mark anything you could not verify.
+- Scripts default to read-only or dry-run. Changes require an explicit flag; destructive steps get a -WhatIf/--dry-run path first.
+- No real data: account IDs 111122223333, IPs from 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, domains under example.com.
+- Fill order: scripting standards and the concept files (networking/DNS, identity/PKI, IAM evaluation logic, OS fundamentals) first; cloud cores next; then platforms and automation; then operations, migrations and architecture; triage/ last, since it links into everything.
+
+## Outline
+
+- **aws/**: AWS, organized by capability category rather than by service list
+  - _navigation: category, then service, then concepts/cli/runbooks/troubleshooting_
+  - _partitions (aws, aws-cn, aws-us-gov) and why ARNs differ_
+  - _Azure/GCP equivalents in multi-cloud/service-crosswalk.md_
+  - **foundations/**: Accounts, organizations, landing zones and org-wide guardrails. Read before building anything.
+    - `multi-account-strategy.md`: Why and how to split workloads across accounts
+      - _account as the hardest isolation boundary (blast radius, quotas, billing)_
+      - _recommended OUs (Security, Infrastructure, Workloads, Sandbox, Suspended, Policy Staging)_
+      - _per-env vs per-team vs per-app accounts_
+      - _no workloads in the management account_
+      - _delegated administrator pattern_
+    - `organizations.md`: AWS Organizations mechanics
+      - _OUs and nesting_
+      - _consolidated billing_
+      - _trusted access_
+      - _moving accounts and the policy changes that follow_
+      - _closing accounts and the post-closure window_
+    - `control-tower.md`: Control Tower landing zone
+      - _what it deploys (log archive, audit, Identity Center, baseline trails/Config)_
+      - _preventive/detective/proactive controls_
+      - _Account Factory and AFT_
+      - _drift repair and landing zone upgrades_
+      - _when not to adopt it (verify current features)_
+    - `landing-zone-checklist.md`: Minimum viable secure foundation
+      - _SCP baseline_
+      - _org CloudTrail to log archive_
+      - _Config + aggregator_
+      - _GuardDuty/Security Hub delegated admin_
+      - _Identity Center + external IdP_
+      - _break-glass_
+      - _budgets_
+      - _network account + IPAM_
+      - _backup and tag policies_
+    - `account-baseline-checklist.md`: Baseline applied to every new account
+      - _root lockdown (MFA, no keys, centralized root access - verify)_
+      - _alternate contacts_
+      - _account-level S3 Block Public Access_
+      - _EBS default encryption_
+      - _IMDSv2 account default_
+      - _default VPC decision_
+      - _Access Analyzer_
+      - _region opt-in decisions_
+    - `regions-and-azs.md`: Regions, AZs, Local Zones, Outposts
+      - _AZ IDs (use1-az1) vs AZ names for cross-account alignment_
+      - _opt-in regions_
+      - _global services and us-east-1 dependencies (ACM for CloudFront, IAM, Route 53)_
+      - _choosing a region_
+    - `tagging-strategy.md`: Tag schema and enforcement
+      - _mandatory keys (Owner, Environment, CostCenter, Application, DataClassification)_
+      - _case-sensitivity traps_
+      - _tag policies vs aws:RequestTag SCPs vs Config rules_
+      - _activating cost allocation tags_
+    - `service-quotas.md`: Limits and quota management
+      - _soft vs hard limits_
+      - _quota request templates for new accounts_
+      - _limits that bite (vCPU-based EC2, EIPs, ENIs, Lambda concurrency)_
+      - _usage-metric alarms_
+    - **policies/**: Organization policy documents (JSON). Test in a Policy Staging OU before attaching widely.
+      - **scp/**: Service control policies: guardrails that filter, never grant
+        - _no effect on the management account or service-linked roles_
+        - _deny-list style with targeted exemptions_
+        - `deny-leave-organization.json`: Block organizations:LeaveOrganization
+        - `deny-root-user.json`: Deny root user actions except those only root can perform
+          - _aws:PrincipalArn root pattern_
+        - `region-restriction.json`: Deny outside approved regions
+          - _aws:RequestedRegion with NotAction exemptions for global services (verify the exemption list, it is the usual cause of breakage)_
+        - `protect-security-services.json`: Stop disabling CloudTrail, Config, GuardDuty, Security Hub, Access Analyzer
+          - _exempt the security admin role via aws:PrincipalArn_
+        - `protect-platform-roles.json`: Stop edits to platform and break-glass roles
+          - _role path match_
+          - _pipeline role exemption_
+        - `deny-iam-users-and-keys.json`: Force federation instead of IAM users
+          - _iam:CreateUser and CreateAccessKey with exceptions_
+        - `require-imdsv2.json`: Enforce IMDSv2
+          - _ec2:MetadataHttpTokens on RunInstances_
+          - _guard ModifyInstanceMetadataOptions_
+        - `protect-s3-block-public-access.json`: Prevent turning off Block Public Access at account and bucket level
+      - **rcp/**: Resource control policies: guardrails on resources, including access by external principals
+        - _supported services list (verify current)_
+        - _data perimeter use_
+        - `enforce-org-identity-perimeter.json`: Only org principals and AWS services may access resources
+          - _aws:PrincipalOrgID with aws:PrincipalIsAWSService exception_
+        - `enforce-secure-transport.json`: Deny requests where aws:SecureTransport is false
+        - `enforce-confused-deputy-protection.json`: Require aws:SourceOrgID when AWS services act on resources
+      - **tag-policies/**: Tag policy documents (Organizations tag policy syntax, not IAM)
+        - `baseline-tag-policy.json`: Standard tag keys, allowed values and casing
+          - _@@assign_
+          - _enforced_for resource types_
+      - **backup-policies/**: Organization backup policies
+        - `baseline-backup-policy.json`: Daily/weekly/monthly plans selected by tag
+          - _vault names_
+          - _retention_
+          - _cross-region copy_
+    - **runbooks/**: 
+      - `create-new-account.md`: Vend a new account
+        - _Account Factory vs CreateAccount_
+        - _OU placement_
+        - _baseline_
+        - _Identity Center assignments_
+        - _budget and contacts_
+        - _verification_
+      - `break-glass-access.md`: Emergency access
+        - _when it applies_
+        - _credential and hardware MFA custody_
+        - _alert on use_
+        - _post-use rotation and review_
+      - `root-user-recovery.md`: Secure or recover root
+        - _MFA replacement_
+        - _centralized root access tasks (verify)_
+        - _what still requires root_
+      - `move-account-between-ous.md`: Re-home an account
+        - _diff inherited SCP/RCP before moving_
+        - _Control Tower enrollment effects_
+        - _rollback_
+      - `close-account.md`: Decommission an account
+        - _export data_
+        - _detach shared resources (RAM, TGW)_
+        - _final billing_
+        - _what stays reachable after closure_
+  - **tooling/**: How you talk to AWS: CLI, CloudShell, SDKs, PowerShell
+    - `cli-setup-and-profiles.md`: AWS CLI v2 setup
+      - _config vs credentials files_
+      - _named profiles_
+      - _credential precedence order_
+      - _region resolution_
+      - _aws configure sso and sso-session sections_
+      - _role-chaining profiles_
+    - `cli-query-and-output.md`: Filtering and formatting
+      - _--query JMESPath (projections, filters, functions)_
+      - _--filters server-side vs --query client-side_
+      - _output formats_
+      - _pagination flags_
+      - _handing off to jq_
+    - `cli-cookbook.md`: Daily cross-service one-liners
+      - _sts get-caller-identity_
+      - _loop every region_
+      - _find resources by tag_
+      - _wait commands_
+      - _--dry-run where supported_
+    - `cloudshell.md`: AWS CloudShell
+      - _what persists and for how long (verify limits)_
+      - _preinstalled tools_
+      - _inherits console credentials_
+      - _VPC environments_
+      - _file upload/download_
+      - _when to prefer a local CLI_
+    - `sdk-boto3.md`: boto3 patterns
+      - _session vs client vs resource_
+      - _credential chain_
+      - _paginators and waiters_
+      - _retry modes_
+      - _assume-role sessions_
+      - _botocore error handling_
+    - `aws-tools-for-powershell.md`: AWS.Tools modules
+      - _modular install_
+      - _profiles and SSO_
+      - _cmdlet naming_
+      - _pipeline use_
+    - `console-productivity.md`: Console tips
+      - _multi-session (several accounts at once)_
+      - _unified search_
+      - _Resource Explorer_
+      - _launching CloudShell_
+  - **security-identity/**: IAM, Identity Center, KMS, secrets, certificates and security services
+    - **iam/**: Identity and authorization
+      - **concepts/**: 
+        - `policy-evaluation-logic.md`: How AWS decides allow or deny
+          - _implicit deny default_
+          - _explicit deny wins_
+          - _SCP/RCP, resource, identity, boundary, session layers_
+          - _cross-account needs both sides_
+          - _worked examples_
+        - `policy-types.md`: Every policy type and where it attaches
+          - _identity, resource, boundaries, SCP, RCP, session, ACLs, endpoint policies_
+          - _size limits (verify)_
+        - `policy-grammar.md`: JSON policy language
+          - _Effect/Action/NotAction/Resource/Principal/Condition_
+          - _policy variables_
+          - _ForAllValues/ForAnyValue and the empty-set trap_
+          - _IfExists operators_
+        - `condition-keys-cookbook.md`: High-value condition keys
+          - _aws:PrincipalOrgID, PrincipalArn, SourceIp vs VpcSourceIp, SourceVpce, SecureTransport, RequestedRegion, MultiFactorAuthPresent, CalledVia, ResourceTag/RequestTag/TagKeys, SourceArn/SourceAccount_
+          - _keys absent in some contexts_
+        - `roles-and-sts.md`: Roles and sessions
+          - _AssumeRole vs WithWebIdentity vs WithSAML_
+          - _session duration and the 1-hour role-chaining cap_
+          - _session tags and source identity_
+          - _revoking sessions with aws:TokenIssueTime_
+          - _GetCallerIdentity cannot be denied_
+        - `trust-policies.md`: The trust half of a role
+          - _trust policy = resource policy on the role_
+          - _principal types_
+          - _confused deputy and sts:ExternalId_
+          - _SourceArn/SourceAccount for service principals_
+          - _OIDC sub/aud scoping_
+          - _what trusting an account root really delegates_
+        - `abac.md`: Attribute-based access control
+          - _tag conditions_
+          - _session tags from the IdP_
+          - _stopping users from editing their own tags_
+        - `identity-choices.md`: Users vs roles vs Identity Center vs Roles Anywhere
+          - _humans via Identity Center_
+          - _workloads via roles (instance profile, task role, IRSA/Pod Identity, OIDC)_
+          - _IAM users only as documented exceptions_
+        - `permission-boundaries.md`: Delegated administration
+          - _boundary caps max permissions_
+          - _self-service role creation_
+          - _requiring iam:PermissionsBoundary on CreateRole_
+      - **policies/**: Ready-to-adapt policies. Validate with IAM Access Analyzer before use.
+        - **identity-based/**: Attached to users, groups, roles
+          - `s3-read-single-bucket.json`: Read one bucket/prefix
+            - _ListBucket with s3:prefix vs GetObject on object ARNs_
+          - `s3-home-prefix-per-user.json`: Per-user prefix
+            - _policy variable in ARN and prefix condition_
+          - `ec2-start-stop-by-tag.json`: Operate only tagged instances
+            - _aws:ResourceTag on start/stop_
+            - _Describe stays unconditioned_
+          - `ec2-launch-requires-tags.json`: RunInstances only with tags
+            - _aws:RequestTag + aws:TagKeys_
+            - _CreateTags with ec2:CreateAction_
+          - `ssm-session-manager-user.json`: Session Manager to tagged instances
+            - _StartSession by tag and document_
+            - _TerminateSession on own sessions_
+          - `kms-use-one-key.json`: Encrypt/decrypt with one key
+            - _kms:ViaService scoping_
+          - `secrets-read-specific.json`: Read named secrets
+            - _GetSecretValue by ARN_
+            - _KMS decrypt dependency_
+          - `terraform-state-backend.json`: Least privilege for S3 state
+            - _state key access_
+            - _lock permissions (verify current backend locking)_
+          - `deny-without-mfa.json`: Require MFA for sensitive actions
+            - _BoolIfExists pitfalls_
+          - `pass-role-scoped.json`: Safe iam:PassRole
+            - _role ARN/path restriction_
+            - _iam:PassedToService_
+          - `ecr-push-single-repo.json`: CI push/pull for one repo
+            - _GetAuthorizationToken needs Resource *_
+        - **trust/**: Role trust policies (who may assume)
+          - `ec2-instance-role.json`: EC2 instance profile trust
+          - `lambda-execution-role.json`: Lambda trust with optional aws:SourceAccount
+          - `ecs-task-role.json`: ECS tasks trust
+            - _task role vs execution role_
+          - `cross-account-external-id.json`: Cross-account/third-party
+            - _named principal, not root_
+            - _sts:ExternalId_
+          - `github-actions-oidc.json`: GitHub OIDC
+            - _aud sts.amazonaws.com_
+            - _sub scoped to repo and branch/environment, never repo:*_
+          - `gitlab-ci-oidc.json`: GitLab OIDC
+            - _project_path and ref claims_
+          - `eks-irsa.json`: IRSA
+            - _cluster OIDC provider_
+            - _system:serviceaccount sub_
+          - `eks-pod-identity.json`: EKS Pod Identity
+            - _pods.eks.amazonaws.com with sts:TagSession_
+          - `saml-federation.json`: SAML IdP federation
+            - _SAML:aud condition_
+        - **permission-boundaries/**: Boundary policies
+          - `developer-boundary.json`: Cap for developer-created roles
+            - _deny privilege escalation paths_
+            - _require boundary on roles they create_
+        - **resource-based/**: Resource policies outside S3 and KMS
+          - `sqs-allow-sns-topic.json`: SNS to SQS delivery with aws:SourceArn
+          - `lambda-invoke-from-service.json`: Lambda invoke permission with SourceArn/SourceAccount
+      - **runbooks/**: 
+        - `create-cross-account-role.md`: Cross-account access done right
+          - _trust in target_
+          - _permissions_
+          - _caller sts:AssumeRole_
+          - _external ID_
+          - _CLI profile_
+          - _test_
+        - `set-up-github-actions-oidc.md`: Keyless CI to AWS
+          - _OIDC provider_
+          - _scoped trust_
+          - _id-token: write_
+          - _configure-aws-credentials_
+          - _failure modes_
+        - `rotate-iam-access-keys.md`: Zero-downtime rotation
+          - _second key_
+          - _update consumers_
+          - _last-used check_
+          - _deactivate then delete_
+        - `respond-to-exposed-access-key.md`: Leaked key containment
+          - _deactivate_
+          - _revoke sessions_
+          - _CloudTrail by AccessKeyId_
+          - _link security/incident-response_
+        - `audit-unused-permissions.md`: Right-sizing
+          - _credential report_
+          - _last accessed_
+          - _Access Analyzer unused access_
+          - _policy generation_
+        - `decode-access-denied.md`: Systematic AccessDenied diagnosis
+          - _read the error (names the policy type)_
+          - _decode-authorization-message_
+          - _walk layers in order_
+          - _CloudTrail errorCode_
+      - **troubleshooting/**: 
+        - `access-denied-matrix.md`: Symptom to cause table
+          - _SCP/RCP deny_
+          - _missing cross-account resource policy_
+          - _KMS key policy_
+          - _boundary_
+          - _endpoint policy_
+          - _absent condition key_
+        - `assume-role-failures.md`: Why AssumeRole fails
+          - _trust mismatch_
+          - _caller lacks permission_
+          - _ExternalId_
+          - _MaxSessionDuration_
+          - _chaining limit_
+          - _OIDC claim mismatch_
+      - `cli.md`: IAM/STS CLI reference
+        - _simulate-principal-policy_
+        - _get-account-authorization-details_
+        - _credential report_
+        - _accessanalyzer validate-policy_
+      - **scripts/**: 
+        - `find-old-access-keys.sh`: Report access keys older than N days
+          - _credential report to CSV_
+    - **identity-center/**: IAM Identity Center for workforce access
+      - `concepts.md`: How it works
+        - _identity sources_
+        - _permission sets become per-account roles_
+        - _assignments_
+        - _org vs account instances_
+      - `external-idp-entra-id.md`: Entra ID as IdP
+        - _SAML app_
+        - _SCIM provisioning_
+        - _nested group caveat_
+        - _certificate rollover_
+      - `permission-set-design.md`: Designing permission sets
+        - _job-function sets_
+        - _managed vs inline vs customer-managed references_
+        - _session duration_
+      - **runbooks/**: 
+        - `grant-and-revoke-access.md`: Group-based assignment flow and audit
+        - `rotate-saml-certificate.md`: IdP certificate rollover without lockout
+    - **kms/**: Key Management Service
+      - `concepts.md`: Keys and envelope encryption
+        - _owned vs managed vs customer managed keys_
+        - _key types_
+        - _rotation (automatic, on-demand - verify)_
+        - _multi-region keys_
+      - `key-policies.md`: Key policy mechanics
+        - _key policy is primary_
+        - _the statement that enables IAM_
+        - _grants_
+        - _kms:ViaService_
+        - _cross-account needs both sides_
+        - _lockout recovery_
+      - **policies/**: 
+        - `key-policy-default-with-iam.json`: Standard policy delegating to IAM
+        - `key-policy-cross-account.json`: Allow another account to use the key
+        - `key-policy-service-scoped.json`: Restrict use to one service via kms:ViaService
+      - **runbooks/**: 
+        - `share-encrypted-snapshot.md`: Share CMK-encrypted EBS/RDS snapshots
+          - _AWS managed key snapshots cannot be shared, re-encrypt_
+          - _key grant_
+          - _copy in target_
+        - `retire-a-key.md`: Disable then schedule deletion
+          - _find usage in CloudTrail_
+          - _waiting period_
+          - _alarm on attempted use_
+    - **secrets/**: Secrets Manager and Parameter Store
+      - `choosing-a-secret-store.md`: Secrets Manager vs Parameter Store
+        - _cost, size, rotation, cross-account_
+        - _references from ECS, Lambda, CloudFormation_
+      - `rotation.md`: Rotation patterns
+        - _single vs alternating users_
+        - _managed RDS rotation_
+        - _rotation function steps_
+        - _failed rotation debugging_
+    - `certificates-acm.md`: ACM and Private CA
+      - _DNS vs email validation_
+      - _us-east-1 for CloudFront_
+      - _renewal conditions_
+      - _imported certs do not renew_
+      - _exportable certs (verify)_
+      - _Private CA cost_
+    - **security-services/**: Detection, posture and audit
+      - `overview.md`: How the services fit
+        - _GuardDuty, Security Hub, Inspector, Macie, Detective, Config, CloudTrail, Access Analyzer, Security Lake_
+        - _delegated admin for all_
+      - `guardduty.md`: Threat detection
+        - _protection plans_
+        - _findings that matter_
+        - _suppression_
+        - _org setup_
+        - _response_
+      - `security-hub.md`: Aggregation and standards
+        - _FSBP and CIS_
+        - _cross-region aggregation_
+        - _automation rules_
+        - _current Security Hub experience (verify)_
+      - `inspector.md`: Vulnerability scanning
+        - _EC2 agent and agentless, ECR, Lambda_
+        - _SBOM export_
+      - `cloudtrail.md`: API audit
+        - _management vs data vs network activity events_
+        - _org trail_
+        - _log file validation_
+        - _Lake vs Athena_
+        - _events worth alerting on_
+      - `config.md`: Configuration recording
+        - _recording frequency and cost_
+        - _rules and conformance packs_
+        - _aggregators_
+        - _SSM remediation_
+      - `access-analyzer.md`: Access Analyzer
+        - _external and unused access_
+        - _custom policy checks in CI_
+        - _validation_
+      - **athena/**: Athena SQL for CloudTrail
+        - `cloudtrail-table.sql`: Partition-projected CloudTrail table for an org trail
+        - `cloudtrail-who-did-what.sql`: Actions by principal in a time window
+        - `cloudtrail-console-logins.sql`: Console sign-ins and MFA usage
+        - `cloudtrail-access-denied.sql`: AccessDenied spikes by principal and service
+      - **runbooks/**: 
+        - `enable-org-security-baseline.md`: Turn on GuardDuty, Security Hub, Config, Access Analyzer org-wide
+          - _delegated admin_
+          - _auto-enable_
+          - _regions_
+          - _cost estimate_
+  - **networking/**: VPC, connectivity, DNS, load balancing, edge
+    - **vpc/**: 
+      - `vpc-design-and-cidr-planning.md`: Designing VPCs
+        - _CIDR sizing without overlap (on-prem, other clouds)_
+        - _IPAM pools_
+        - _subnet tiers per AZ_
+        - _5 reserved IPs per subnet_
+        - _growth room_
+      - `routing-and-gateways.md`: Routing inside a VPC
+        - _route tables_
+        - _IGW_
+        - _NAT gateway per AZ and its cost_
+        - _egress-only IGW_
+        - _longest prefix match_
+        - _gateway route tables for ingress inspection_
+      - `security-groups-vs-nacls.md`: Stateful vs stateless filtering
+        - _SG references_
+        - _NACL ordering and ephemeral ports_
+        - _prefix lists_
+        - _rule quotas_
+      - `vpc-endpoints.md`: Private access to AWS APIs
+        - _gateway (S3, DynamoDB, free) vs interface endpoints_
+        - _private DNS_
+        - _endpoint policies_
+        - _centralized endpoints in a hub_
+      - `flow-logs.md`: VPC Flow Logs
+        - _custom fields (pkt-srcaddr, tcp-flags)_
+        - _destinations_
+        - _what is not captured_
+        - _cost_
+      - `ipv6.md`: IPv6 in VPC
+        - _dual-stack vs IPv6-only_
+        - _egress-only IGW_
+        - _DNS64/NAT64_
+        - _public IPv4 charges as a driver_
+      - `athena-flow-logs.sql`: Partition-projected flow log table plus top-talkers and REJECT queries
+      - `cli.md`: VPC CLI reference
+        - _find ENI by IP_
+        - _route and SG lookups with --query_
+    - **connectivity/**: VPC-to-VPC, hybrid and multi-cloud links
+      - `options-compared.md`: Peering vs Transit Gateway vs Cloud WAN vs PrivateLink vs VPC Lattice
+        - _transitivity_
+        - _overlapping CIDRs_
+        - _scale_
+        - _cost model_
+        - _decision matrix_
+      - `vpc-peering.md`: Peering
+        - _non-transitive_
+        - _no overlap_
+        - _cross-region/account_
+        - _DNS resolution option_
+      - `transit-gateway.md`: Transit Gateway
+        - _attachments_
+        - _route tables, associations vs propagations_
+        - _segmentation_
+        - _appliance mode_
+        - _inter-region peering (static routes)_
+        - _Connect attachments (GRE + BGP)_
+        - _cost_
+      - `site-to-site-vpn.md`: AWS Site-to-Site VPN
+        - _VGW vs TGW_
+        - _two tunnels, configure both_
+        - _static vs BGP_
+        - _tunnel options_
+        - _accelerated VPN_
+        - _throughput per tunnel and ECMP_
+      - `direct-connect.md`: Direct Connect
+        - _dedicated vs hosted_
+        - _private/public/transit VIFs_
+        - _DX gateway_
+        - _LAG_
+        - _MACsec_
+        - _resiliency models_
+        - _BGP communities_
+        - _VPN backup_
+      - `client-vpn.md`: Client VPN
+        - _cert vs SAML auth_
+        - _authorization rules_
+        - _split tunnel_
+        - _cost_
+      - `privatelink.md`: Endpoint services
+        - _NLB/GWLB-backed services_
+        - _acceptance_
+        - _solving overlapping CIDRs_
+      - `sd-wan-integration.md`: Third-party SD-WAN into AWS
+        - _TGW Connect / Cloud WAN_
+        - _appliance VPC design_
+        - _BGP_
+        - _HA_
+      - **runbooks/**: 
+        - `build-bgp-vpn-to-on-prem.md`: Customer gateway, TGW attachment, config download, ASN plan, propagation, both tunnels up, failover test
+        - `troubleshoot-vpn-tunnel.md`: Tunnel down or flapping
+          - _phase 1/2 mismatch_
+          - _DPD_
+          - _NAT-T_
+          - _BGP not established_
+          - _TunnelState metrics_
+          - _tunnel logs_
+    - **dns-route53/**: Route 53
+      - `hosted-zones.md`: Public and private zones
+        - _delegation_
+        - _cross-account private zone association_
+        - _split-horizon_
+        - _alias vs CNAME at apex_
+        - _TTL strategy_
+      - `routing-policies-and-health-checks.md`: Routing policies and health checks
+        - _weighted, latency, failover, geo, multivalue, IP-based_
+        - _checker IPs to allow_
+        - _alarm-based checks for private resources_
+      - `resolver-hybrid-dns.md`: Resolver endpoints
+        - _inbound vs outbound_
+        - _forwarding rules shared via RAM_
+        - _VPC+2 resolver_
+        - _query logging_
+        - _DNS Firewall_
+      - `dnssec.md`: DNSSEC signing
+        - _KSK with KMS key in us-east-1_
+        - _DS at registrar_
+        - _monitoring_
+      - **runbooks/**: 
+        - `migrate-zone-to-route53.md`: Zero-downtime DNS hosting move
+          - _lower TTLs first_
+          - _import records_
+          - _NS change_
+          - _wait out NS TTL_
+          - _dig against new NS_
+    - **load-balancing/**: Elastic Load Balancing
+      - `elb-types-compared.md`: ALB vs NLB vs GWLB vs CLB
+        - _layer, features, static IPs, client IP preservation, TLS, pricing units_
+      - `alb.md`: Application Load Balancer
+        - _listeners and rule priority_
+        - _target types_
+        - _weighted target groups_
+        - _stickiness_
+        - _TLS policies and SNI_
+        - _mTLS (verify)_
+        - _built-in OIDC auth_
+        - _access and connection logs_
+      - `nlb.md`: Network Load Balancer
+        - _static IP per AZ_
+        - _client IP preservation by target type_
+        - _TLS listeners_
+        - _cross-zone off by default_
+        - _security groups (verify)_
+        - _idle timeout_
+      - `gwlb.md`: Gateway Load Balancer
+        - _GENEVE_
+        - _inline appliances_
+        - _endpoints in route tables_
+        - _symmetric flows_
+      - `athena-alb-logs.sql`: ALB access log table and queries
+        - _5xx by target_
+        - _slowest requests_
+        - _top clients_
+      - **troubleshooting/**: 
+        - `alb-5xx-decoder.md`: 500/502/503/504/460/463 explained
+          - _ELB- vs target-generated metrics_
+          - _keep-alive must exceed ALB idle timeout_
+          - _no healthy targets_
+          - _target timeout_
+          - _reading access log fields_
+        - `target-health-failures.md`: Targets unhealthy
+          - _health check reason codes_
+          - _SG from LB to target_
+          - _path/port/matcher_
+          - _slow start_
+        - `nlb-connection-issues.md`: NLB failures
+          - _target SG must allow client IPs_
+          - _hairpinning with client IP preservation_
+          - _health check port_
+    - **edge/**: CloudFront, WAF, Shield, Global Accelerator
+      - `cloudfront.md`: CloudFront
+        - _origins (S3 with OAC, ALB, custom)_
+        - _cache and origin request policies_
+        - _versioned assets vs invalidations_
+        - _signed URLs_
+        - _Functions vs Lambda@Edge_
+        - _logging_
+      - `waf.md`: AWS WAF
+        - _web ACLs_
+        - _managed rule groups_
+        - _rate-based rules_
+        - _count mode first_
+        - _logging_
+        - _bot control cost_
+      - `shield-and-global-accelerator.md`: Shield Standard vs Advanced ; Global Accelerator anycast IPs and traffic dials
+    - `network-firewall.md`: AWS Network Firewall
+      - _stateless vs stateful (Suricata-compatible)_
+      - _strict order_
+      - _distributed vs centralized via TGW_
+      - _TLS inspection_
+      - _logging_
+      - _cost_
+    - **troubleshooting/**: 
+      - `connectivity-flow.md`: Systematic VPC connectivity checks
+        - _DNS, routes both directions, SGs both ends, NACL ephemeral ports, endpoint policy, OS firewall, listener_
+        - _Reachability Analyzer_
+        - _flow log REJECTs_
+      - `common-vpc-mistakes.md`: Classic mistakes
+        - _NAT in wrong subnet_
+        - _missing return route_
+        - _asymmetric routing through firewalls_
+        - _DNS attributes disabled_
+        - _MTU 9001 inside VPC vs 1500 outside and lower over VPN_
+  - **compute/**: EC2 and Lambda
+    - **ec2/**: 
+      - `instance-selection.md`: Picking instance types
+        - _family/generation/suffix decoding_
+        - _Graviton compatibility_
+        - _burstable credits and unlimited mode_
+        - _Nitro_
+        - _instance store vs EBS_
+        - _Compute Optimizer_
+      - `amis-and-image-pipelines.md`: AMIs
+        - _official AMI IDs via SSM public parameters_
+        - _sharing and deprecation_
+        - _Image Builder_
+        - _golden image pattern_
+      - `launch-templates-and-user-data.md`: Launch templates
+        - _versions_
+        - _user data runs once by default_
+        - _IMDS options in templates_
+      - `imdsv2.md`: Instance metadata
+        - _token flow_
+        - _hop limit 2 for containers_
+        - _enforcing v2 (account default, SCP, template)_
+        - _MetadataNoToken metric_
+        - _SSRF risk of v1_
+      - `auto-scaling.md`: EC2 Auto Scaling
+        - _EC2 vs ELB health checks_
+        - _target tracking, step, predictive, scheduled_
+        - _warm pools_
+        - _instance refresh_
+        - _lifecycle hooks_
+        - _mixed instances + Spot_
+      - `purchasing-options.md`: Pricing models
+        - _On-Demand, Savings Plans, RIs, Spot (interruption notice), Capacity Reservations, Dedicated Hosts for licensing_
+      - `networking-for-instances.md`: ENIs and placement
+        - _secondary IPs_
+        - _ENA/EFA_
+        - _placement groups_
+        - _source/dest check_
+        - _public IP vs EIP on stop/start_
+      - `access-and-recovery-options.md`: Getting in when things break
+        - _Session Manager_
+        - _EC2 Instance Connect and its endpoint_
+        - _serial console_
+        - _rescue-volume method_
+        - _EC2Rescue_
+      - **runbooks/**: 
+        - `resize-instance.md`: Change instance type
+          - _stop/start_
+          - _ENA/NVMe driver prerequisites_
+          - _instance store data loss_
+          - _IP changes_
+        - `recover-unreachable-instance.md`: Instance not responding
+          - _system vs instance vs EBS status checks_
+          - _console output/screenshot_
+          - _serial console_
+          - _stop/start for host migration_
+          - _rescue volume_
+        - `regain-ssh-access.md`: Lost key
+          - _Instance Connect_
+          - _SSM_
+          - _rescue volume authorized_keys edit_
+        - `reset-windows-admin-password.md`: Lost Windows password
+          - _EC2Launch v2 / EC2Rescue automation_
+          - _rescue volume_
+        - `extend-ebs-volume.md`: Grow a volume online
+          - _modify-volume_
+          - _wait for optimizing_
+          - _then OS steps (link linux and windows storage runbooks)_
+        - `enforce-imdsv2-fleet-wide.md`: Migrate off IMDSv1 safely
+          - _find v1 callers_
+          - _update SDKs/agents_
+          - _per-instance modify_
+          - _account default_
+          - _SCP_
+        - `replace-root-volume.md`: Restore root from snapshot or AMI
+          - _replace root volume task vs manual swap_
+      - **troubleshooting/**: 
+        - `status-check-failures.md`: System vs instance status check failures
+          - _causes_
+          - _auto-recovery_
+          - _when stop/start fixes it_
+        - `cannot-connect.md`: SSH/RDP fails
+          - _timeout = network path_
+          - _refused = service/OS firewall_
+          - _auth failure = key or user_
+          - _default username per AMI_
+        - `launch-failures.md`: InsufficientInstanceCapacity, vCPU quota, KMS key policy on encrypted AMIs
+      - `cli.md`: EC2 CLI reference
+        - _describe-instances queries_
+        - _console output_
+        - _metadata options_
+        - _tagging_
+      - **scripts/**: 
+        - `find-unattached-ebs-volumes.sh`: List available volumes in every region with estimated monthly cost
+        - `find-idle-public-ips.sh`: List unassociated EIPs and public IPv4 addresses driving charges
+        - `stop-instances-by-tag.sh`: Bulk stop by tag with --dry-run and confirmation
+    - **lambda/**: 
+      - `concepts.md`: Execution model
+        - _sync, async, poll-based invocation_
+        - _init/invoke/shutdown lifecycle_
+        - _cold starts, provisioned concurrency, SnapStart (verify runtimes)_
+        - _concurrency limits_
+        - _memory-to-CPU scaling_
+        - _runtime deprecations_
+      - `permissions.md`: Execution role vs resource policy
+        - _what the function can do vs who can invoke_
+        - _event source mappings use the execution role_
+      - `event-sources-and-errors.md`: Retries and failure handling
+        - _async retries, destinations, DLQ_
+        - _SQS visibility timeout at least 6x function timeout_
+        - _partial batch response_
+        - _stream bisect_
+        - _idempotency_
+      - `vpc-networking.md`: Lambda in a VPC
+        - _Hyperplane ENIs_
+        - _no public IP so NAT or endpoints_
+        - _security groups_
+      - `packaging-and-deployment.md`: Zip vs container image ; layers ; versions and aliases ; weighted alias canaries
+      - `observability.md`: JSON logs and levels ; Powertools ; tracing ; key metrics (Errors, Throttles, Duration, ConcurrentExecutions, IteratorAge)
+      - `troubleshooting.md`: Common failures
+        - _timeouts vs throttles_
+        - _ImportModuleError_
+        - _event source permission errors_
+        - _VPC function cannot reach internet_
+        - _recursive loop detection_
+      - **functions/**: Reusable function library. Each folder is deployable on its own.
+        - **ec2-scheduler/** `@lambda`: Start/stop instances on a schedule by tag
+          - _EventBridge Scheduler trigger_
+          - _tag schema_
+          - _timezone handling_
+          - _dry-run mode_
+        - **ebs-snapshot-cleanup/** `@lambda`: Delete snapshots past retention that no AMI uses
+          - _skip AMI-referenced snapshots_
+          - _dry-run default_
+          - _report_
+        - **access-key-auditor/** `@lambda`: Flag or disable access keys older than N days
+          - _credential report_
+          - _SNS notification_
+          - _optional auto-deactivate_
+        - **tag-compliance-reporter/** `@lambda`: Report resources missing mandatory tags
+          - _Resource Groups Tagging API_
+          - _output to S3 or SNS_
+        - **alarm-to-chat-webhook/** `@lambda`: Forward alarms to a Teams/Slack webhook
+          - _message formatting_
+          - _webhook URL from Secrets Manager_
+        - **rds-snapshot-dr-copy/** `@lambda`: Copy RDS snapshots to a DR region
+          - _destination KMS key_
+          - _retention cleanup_
+  - **containers/**: ECR, ECS and EKS on AWS. Vendor-neutral Docker and Kubernetes live in /containers.
+    - `ecr.md`: Elastic Container Registry
+      - _auth_
+      - _lifecycle policies_
+      - _basic vs enhanced scanning_
+      - _replication_
+      - _pull-through cache_
+      - _immutable tags_
+    - `ecs.md`: ECS
+      - _Fargate vs EC2 capacity providers_
+      - _task role vs execution role_
+      - _awsvpc networking_
+      - _Service Connect_
+      - _rolling with circuit breaker_
+      - _blue/green options (verify native support)_
+    - `ecs-task-definition.json`: Task definition skeleton
+      - _essential flags_
+      - _awslogs config_
+      - _secrets from SSM/Secrets Manager_
+      - _healthCheck_
+    - `eks.md`: EKS
+      - _data plane options (managed nodes, Fargate, Auto Mode - verify)_
+      - _access entries replacing aws-auth_
+      - _IRSA vs Pod Identity_
+      - _VPC CNI IP exhaustion and prefix delegation_
+      - _Load Balancer Controller_
+      - _Karpenter_
+    - **runbooks/**: 
+      - `debug-stopped-ecs-tasks.md`: Why a task stopped
+        - _stoppedReason_
+        - _CannotPullContainerError (NAT, endpoints, ECR perms)_
+        - _ECS Exec_
+      - `upgrade-eks-cluster.md`: EKS version upgrade
+        - _one minor at a time_
+        - _deprecated API scan_
+        - _control plane, add-ons, nodes_
+        - _extended support cost (verify)_
+        - _no control plane rollback_
+  - **storage/**: S3, EBS, EFS, FSx, Backup
+    - **s3/**: 
+      - `concepts.md`: S3 fundamentals
+        - _prefixes not folders_
+        - _strong consistency_
+        - _storage classes with minimum durations and retrieval fees_
+        - _per-prefix request rates_
+        - _directory buckets_
+      - `access-control.md`: Access model
+        - _Block Public Access_
+        - _Object Ownership enforced (ACLs off)_
+        - _bucket policy vs IAM_
+        - _access points_
+        - _presigned URLs bounded by credential lifetime_
+      - `encryption.md`: SSE-S3 default, SSE-KMS with bucket keys, DSSE-KMS, SSE-C ; enforcing via policy
+      - `data-protection.md`: Versioning, MFA delete, Object Lock modes, lifecycle (noncurrent versions, delete markers, incomplete multipart uploads)
+      - `replication.md`: CRR/SRR ; what does not replicate by default ; Batch Replication for existing objects ; KMS permissions
+      - `automation.md`: Event notifications vs EventBridge ; Inventory ; Batch Operations
+      - `performance-and-transfer.md`: Multipart thresholds ; CLI concurrency tuning ; Transfer Acceleration ; Mountpoint for S3
+      - **policies/**: 
+        - `bucket-policy-enforce-tls.json`: Deny when aws:SecureTransport is false
+        - `bucket-policy-org-only.json`: Restrict to org principals with aws:PrincipalOrgID
+        - `bucket-policy-vpc-endpoint-only.json`: Only via a VPC endpoint
+          - _aws:SourceVpce_
+          - _exempt an admin role to avoid lockout_
+        - `bucket-policy-cross-account-read.json`: Grant another account read access
+        - `bucket-policy-cloudfront-oac.json`: CloudFront OAC access with AWS:SourceArn of the distribution
+        - `bucket-policy-elb-access-logs.json`: ELB log delivery
+          - _regional ELB account vs log delivery service principal (verify per region)_
+        - `lifecycle-baseline.json`: Lifecycle configuration (not a policy)
+          - _transition_
+          - _expire noncurrent_
+          - _abort incomplete multipart_
+      - **runbooks/**: 
+        - `recover-deleted-object.md`: Restore from versioning
+          - _delete the delete marker_
+          - _restore prior version_
+          - _archive restore tiers_
+        - `investigate-public-bucket.md`: Public exposure report
+          - _Access Analyzer finding_
+          - _BPA_
+          - _policy review_
+          - _access logs and data events_
+          - _contain_
+        - `empty-and-delete-bucket.md`: Delete a versioned bucket
+          - _all versions and markers_
+          - _lifecycle approach for huge buckets_
+      - `cli.md`: s3 vs s3api
+        - _sync --delete danger_
+        - _--dryrun_
+        - _presign_
+        - _list-object-versions_
+    - `ebs.md`: Elastic Block Store
+      - _gp3 baseline and provisioned IOPS/throughput_
+      - _io2_
+      - _st1/sc1_
+      - _incremental snapshots_
+      - _fast snapshot restore_
+      - _archive tier_
+      - _default encryption_
+      - _modification cooldown (verify)_
+    - `efs.md`: EFS
+      - _NFSv4.1_
+      - _throughput modes_
+      - _storage classes and lifecycle_
+      - _mount target per AZ_
+      - _access points_
+      - _TLS mounts_
+    - `fsx.md`: FSx for Windows, ONTAP, Lustre, OpenZFS
+      - _AD join_
+      - _multiprotocol_
+      - _choosing_
+    - `aws-backup.md`: AWS Backup
+      - _plans, rules, vaults_
+      - _vault lock modes_
+      - _logically air-gapped vaults (verify)_
+      - _cross-account and cross-region copies_
+      - _restore testing_
+      - _audit manager_
+    - **runbooks/**: 
+      - `restore-with-aws-backup.md`: Restore a protected resource
+        - _restore metadata per service_
+        - _IAM role_
+        - _validation_
+        - _cleanup_
+  - **databases/**: Managed databases on AWS. Engine administration lives in /databases.
+    - `rds.md`: RDS
+      - _Multi-AZ instance vs Multi-AZ cluster_
+      - _read replicas_
+      - _parameter and option groups_
+      - _automated backups and PITR to a new instance_
+      - _encryption only at creation_
+      - _CA certificate rotation_
+      - _IAM auth_
+      - _managed master password_
+      - _RDS Proxy_
+      - _extended support charges (verify)_
+    - `aurora.md`: Aurora
+      - _shared storage (6 copies, 3 AZs)_
+      - _endpoints_
+      - _failover tiers_
+      - _Serverless v2_
+      - _Global Database_
+      - _cloning_
+      - _I/O-Optimized_
+    - `dynamodb.md`: DynamoDB
+      - _access-pattern-first modeling_
+      - _partition key cardinality_
+      - _GSIs vs LSIs (creation-time only)_
+      - _capacity modes_
+      - _Query vs Scan (filters do not cut RCUs)_
+      - _TTL, Streams, PITR, global tables_
+    - `elasticache.md`: ElastiCache
+      - _Valkey/Redis OSS/Memcached_
+      - _serverless vs node-based_
+      - _cluster mode_
+      - _eviction_
+      - _encryption and AUTH/RBAC_
+    - **runbooks/**: 
+      - `rds-point-in-time-restore.md`: Recover from a bad change
+        - _restore to new instance_
+        - _reattach parameter group and SGs_
+        - _endpoint swap_
+      - `rds-major-version-upgrade.md`: Major upgrade
+        - _pre-checks_
+        - _blue/green deployments_
+        - _new parameter group family_
+        - _rollback options_
+      - `rds-encrypt-existing-instance.md`: Snapshot, copy with KMS, restore, cut over ; DMS for low downtime
+      - `rds-storage-full.md`: Storage autoscaling ; modify allocated storage and its cooldown ; find what grew
+  - **integration/**: Messaging and orchestration
+    - `sqs-and-sns.md`: SQS and SNS
+      - _standard vs FIFO_
+      - _visibility timeout_
+      - _DLQ and redrive_
+      - _long polling_
+      - _fan-out_
+      - _filtering_
+      - _at-least-once means idempotent consumers_
+    - `eventbridge.md`: EventBridge
+      - _buses_
+      - _patterns_
+      - _input transformers_
+      - _cross-account buses_
+      - _archive and replay_
+      - _Scheduler_
+      - _Pipes_
+    - **event-patterns/**: Reusable EventBridge patterns
+      - `root-console-login.json`: Root user console sign-in
+      - `guardduty-high-severity.json`: GuardDuty findings with severity 7 or higher
+      - `security-group-changes.json`: SG ingress changes from CloudTrail
+    - `step-functions.md`: Standard vs Express ; service integrations ; Retry/Catch ; JSONata vs JSONPath (verify)
+    - `api-gateway.md`: REST vs HTTP vs WebSocket APIs ; authorizers ; throttling ; private APIs ; integration timeouts (verify)
+  - **management-governance/**: Operating the estate
+    - **cloudwatch/**: 
+      - `metrics-and-alarms.md`: Metrics and alarms
+        - _dimensions_
+        - _percentiles_
+        - _missing-data treatment_
+        - _composite alarms_
+        - _anomaly detection_
+        - _metric math_
+      - `logs.md`: CloudWatch Logs
+        - _retention defaults to never expire_
+        - _subscription and metric filters_
+        - _log classes_
+        - _cross-account observability_
+      - `logs-insights-cookbook.md`: Logs Insights queries
+        - _syntax_
+        - _Lambda errors and cold starts_
+        - _API Gateway latency_
+        - _flow logs_
+        - _CloudTrail_
+      - `agent.md`: CloudWatch agent
+        - _memory and disk metrics need the agent_
+        - _install via SSM_
+        - _procstat_
+        - _Windows event logs_
+      - `agent-config-linux.json`: Agent config for Linux
+        - _mem_used_percent_
+        - _disk_used_percent_
+        - _syslog and auth logs_
+      - `agent-config-windows.json`: Agent config for Windows
+        - _memory and logical disk counters_
+        - _System/Security/Application logs_
+      - `baseline-alarms.md`: Alarms every workload needs
+        - _status checks_
+        - _ALB 5xx and healthy hosts_
+        - _RDS storage/CPU/memory_
+        - _Lambda errors/throttles_
+        - _SQS oldest message age_
+        - _billing_
+    - **systems-manager/**: 
+      - `overview.md`: Systems Manager map
+        - _Fleet Manager, Session Manager, Run Command, State Manager, Patch Manager, Inventory, Automation, Maintenance Windows, Parameter Store_
+      - `managed-nodes.md`: Making instances managed
+        - _agent_
+        - _instance profile_
+        - _network path (ssm, ssmmessages, ec2messages endpoints)_
+        - _Default Host Management Configuration_
+        - _hybrid activations_
+      - `session-manager.md`: Session Manager
+        - _no inbound ports_
+        - _logging to S3/CloudWatch_
+        - _KMS_
+        - _port forwarding to remote hosts_
+        - _SSH over SSM_
+      - `patch-manager.md`: Patch Manager
+        - _baselines_
+        - _patch policies_
+        - _scan vs install_
+        - _reboot behavior_
+        - _compliance reporting_
+      - `automation.md`: SSM Automation documents (AWS calls them runbooks)
+        - _useful AWS-owned documents_
+        - _writing custom ones_
+        - _approvals_
+        - _rate control_
+        - _multi-account execution_
+      - **documents/**: Custom SSM documents
+        - `linux-baseline.yaml`: Command document applying the Linux baseline idempotently
+        - `windows-baseline.yaml`: Command document applying the Windows baseline
+        - `collect-diagnostics.yaml`: Collect logs and system info to S3
+        - `patch-with-snapshot.yaml`: Automation: snapshot, patch, verify, roll back on failure
+      - **runbooks/**: 
+        - `node-not-managed.md`: Instance missing from SSM
+          - _agent status_
+          - _IAM_
+          - _endpoints/NAT_
+          - _IMDS_
+          - _clock skew_
+          - _agent log paths_
+        - `port-forward-to-private-db.md`: Reach a private database through Session Manager remote port forwarding
+    - `resource-inventory.md`: Finding resources across accounts and regions
+      - _Resource Explorer_
+      - _Config advanced queries_
+      - _tagging API_
+    - `health-and-support.md`: AWS Health events and Support
+      - _scheduled changes_
+      - _EventBridge integration_
+      - _support tiers (verify)_
+      - _writing a good case_
+  - **cost/**: AWS cost management. Principles live in /finops.
+    - `billing-data.md`: Cost Explorer, Data Exports (CUR 2.0), dashboards, Billing Conductor
+    - `budgets-and-anomalies.md`: Budgets with actions ; Cost Anomaly Detection monitors and subscriptions
+    - `commitments.md`: Savings Plans types vs RIs ; coverage vs utilization ; recommendations
+    - `data-transfer-costs.md`: The line item nobody predicts
+      - _inter-AZ_
+      - _NAT processing_
+      - _egress_
+      - _cross-region_
+      - _endpoints as savings_
+      - _public IPv4 hourly charge_
+    - `waste-checklist.md`: Recurring waste
+      - _unattached EBS_
+      - _old snapshots_
+      - _idle public IPv4_
+      - _idle NAT/ALB_
+      - _log groups without retention_
+      - _incomplete multipart uploads_
+      - _gp2 to gp3_
+      - _previous-generation instances_
+      - _extended support_
+    - `cur-queries.sql`: Athena queries on CUR 2.0
+      - _top services and resources_
+      - _untagged spend_
+      - _data transfer breakdown_
+    - **scripts/**: 
+      - `cost-by-service.sh`: Last full month cost by service via Cost Explorer
+  - **migration-transfer/**: AWS migration tooling. Strategy lives in /migrations.
+    - `tooling-landscape.md`: Which tool for which job
+      - _MGN, DMS + Schema Conversion, DataSync, Transfer Family, offline transfer options, AWS Transform (verify current names and status)_
+    - `application-migration-service.md`: AWS MGN
+      - _replication agent_
+      - _staging area_
+      - _test vs cutover launches_
+      - _TCP 443 and 1500 requirements_
+      - _post-launch actions_
+    - `dms.md`: Database Migration Service
+      - _instances vs serverless_
+      - _full load + CDC_
+      - _LOB modes_
+      - _validation_
+      - _source prerequisites_
+      - _common failures_
+    - `datasync-and-transfer-family.md`: DataSync agents, tasks, verification, throttling ; Transfer Family SFTP/FTPS
+  - **resilience/**: Availability and DR on AWS
+    - `dr-strategies.md`: Backup/restore, pilot light, warm standby, active-active
+      - _RPO/RTO and cost per strategy_
+    - `elastic-disaster-recovery.md`: AWS DRS
+      - _continuous replication_
+      - _drills_
+      - _failback_
+    - `fis-and-arc.md`: Fault Injection Service experiments and stop conditions ; Route 53 ARC zonal shift and routing controls
+    - `multi-az-checklist.md`: Is it really Multi-AZ
+      - _per-tier checks (LB, compute, DB, NAT per AZ, caches, file systems)_
+  - `ai-ml.md`: Bedrock, SageMaker and GPUs from the platform side
+    - _model access and IAM_
+    - _guardrails_
+    - _VPC endpoints and data handling_
+    - _quotas and capacity blocks_
+    - _idle endpoint cost traps (verify current Bedrock features)_
+- **azure/**: Azure, mirroring the AWS capability categories where concepts map and diverging where they do not
+  - _every folder README names the AWS analog and the differences that bite_
+  - _mirror by category, never force a 1:1 service mirror_
+  - **foundations/**: Hierarchy, landing zones, governance
+    - `resource-hierarchy.md`: Tenant, management groups, subscriptions, resource groups
+      - _subscription as billing/quota boundary while identity lives in the tenant_
+      - _resource group semantics_
+      - _moving resources_
+    - `landing-zones.md`: Cloud Adoption Framework landing zones
+      - _platform vs application landing zones_
+      - _management group layout_
+      - _accelerators (verify current Bicep/Terraform modules)_
+      - _subscription vending_
+    - `naming-and-tagging.md`: CAF naming abbreviations ; per-resource name limits ; globally unique names ; tags do not inherit without Policy
+    - `azure-policy.md`: Azure Policy
+      - _definitions, initiatives, assignments_
+      - _effects (Deny, Audit, Modify, DeployIfNotExists, DenyAction)_
+      - _remediation identities_
+      - _exemptions_
+      - _evaluates resource properties, unlike SCPs which filter permissions_
+    - `locks-and-regions.md`: Resource locks (CanNotDelete vs ReadOnly side effects) ; zones numbered per subscription ; region pairs
+    - **policies/**: Azure Policy definitions
+      - `allowed-locations.json`: Restrict locations, exempting global resources
+      - `require-tag-on-resource-groups.json`: Deny resource groups without required tags
+      - `inherit-tag-from-resource-group.json`: Modify effect to copy RG tags to resources
+      - `deny-public-ip-on-nics.json`: Prevent public IPs on network interfaces
+      - `deploy-diagnostic-settings.json`: DeployIfNotExists diagnostic settings to Log Analytics
+    - **runbooks/**: 
+      - `vend-subscription.md`: New subscription
+        - _billing scope_
+        - _management group placement_
+        - _RBAC_
+        - _budget_
+        - _policy compliance check_
+      - `move-resources.md`: Move between resource groups or subscriptions
+        - _validate API_
+        - _unsupported types_
+        - _dependencies move together_
+  - **tooling/**: 
+    - `az-cli.md`: Azure CLI
+      - _login methods (device code, service principal, managed identity)_
+      - _subscription context_
+      - _--query and -o table/tsv_
+      - _az rest_
+    - `azure-powershell.md`: Az module
+      - _Connect-AzAccount and contexts_
+      - _Microsoft Graph PowerShell replacing AzureAD/MSOnline (verify retirement dates)_
+    - `cloud-shell.md`: Cloud Shell
+      - _storage persistence vs ephemeral sessions_
+      - _VNet-injected Cloud Shell_
+    - `resource-graph.md`: Azure Resource Graph KQL
+      - _inventory across subscriptions_
+      - _tags_
+      - _public exposure_
+      - _orphaned resources_
+    - **kql/**: Resource Graph queries
+      - `orphaned-resources.kql`: Unattached disks, NICs, public IPs, empty resource groups
+      - `vms-without-backup.kql`: VMs not protected by a vault
+      - `internet-exposed-nsg-rules.kql`: NSG rules allowing Internet inbound
+  - **identity-security/**: 
+    - **entra-id/**: 
+      - `concepts.md`: Entra ID fundamentals
+        - _tenant_
+        - _users and groups (dynamic, role-assignable)_
+        - _Entra roles vs Azure RBAC are separate planes_
+        - _P1/P2 feature gating_
+      - `apps-and-service-principals.md`: App registrations vs enterprise apps
+        - _secrets vs certificates vs federated credentials_
+        - _delegated vs application permissions_
+        - _admin consent_
+        - _credential expiry monitoring_
+      - `managed-identities.md`: Managed identities
+        - _system vs user-assigned_
+        - _token endpoint_
+        - _RBAC scope_
+        - _the closest analog to an IAM role_
+      - `workload-identity-federation.md`: Keyless auth from GitHub, AWS, Kubernetes
+        - _issuer/subject/audience_
+        - _azure/login with OIDC_
+        - _closest analog to an AWS trust policy_
+      - `conditional-access.md`: Conditional Access
+        - _baseline policies_
+        - _report-only mode_
+        - _break-glass exclusions_
+        - _What If tool_
+      - `pim.md`: Privileged Identity Management
+        - _eligible vs active_
+        - _activation requirements_
+        - _PIM for groups_
+        - _access reviews_
+      - `hybrid-identity.md`: Entra Connect Sync vs Cloud Sync
+        - _PHS vs PTA vs federation_
+        - _staging server_
+        - _sync scope_
+        - _common sync errors_
+      - **runbooks/**: 
+        - `break-glass-accounts.md`: Emergency accounts
+          - _cloud-only_
+          - _excluded from CA_
+          - _phishing-resistant credentials_
+          - _sign-in alerting_
+        - `rotate-app-credentials.md`: Rotate a secret or certificate
+          - _add new, deploy, remove old_
+          - _find expiring credentials via Graph_
+        - `investigate-risky-sign-in.md`: Risky sign-in response
+          - _risk levels_
+          - _sign-in logs_
+          - _revoke sessions_
+          - _reset and re-register MFA_
+    - **rbac/**: 
+      - `concepts.md`: Azure RBAC
+        - _principal + role + scope_
+        - _inheritance_
+        - _Owner vs Contributor vs User Access Administrator_
+        - _control vs data actions_
+        - _deny assignments_
+        - _assignment limits_
+      - **role-definitions/**: Custom roles
+        - `vm-operator.json`: Start, stop and restart VMs only
+        - `nsg-rule-editor.json`: Manage NSG rules without touching VNets
+      - `troubleshooting.md`: AuthorizationFailed decoder
+        - _wrong scope_
+        - _propagation delay_
+        - _data-plane roles for storage/Key Vault_
+        - _PIM not activated_
+        - _deny assignments_
+    - `key-vault.md`: Key Vault
+      - _RBAC vs access policy models_
+      - _soft delete and purge protection_
+      - _private endpoints_
+      - _Managed HSM_
+      - _references from App Service_
+    - `defender-and-sentinel.md`: Defender for Cloud (CSPM, workload plans, secure score) and Sentinel (connectors, analytics rules, automation, cost tiers)
+    - **kql/**: 
+      - `signin-failures-by-user.kql`: Entra sign-in failures by user and error code
+      - `privileged-role-changes.kql`: Directory role assignment changes
+  - **networking/**: 
+    - `vnets-and-subnets.md`: VNets
+      - _address planning_
+      - _5 reserved IPs per subnet_
+      - _delegation_
+      - _service endpoints vs private endpoints_
+      - _VNets are regional_
+    - `nsg-and-asg.md`: NSGs and ASGs
+      - _priorities_
+      - _default rules (AllowVnetInBound is broad)_
+      - _subnet and NIC NSGs both evaluated_
+      - _service tags_
+      - _ASGs as the SG-reference analog_
+      - _VNet flow logs (verify NSG flow log retirement)_
+    - `routing.md`: System routes, UDRs, BGP propagation, effective routes
+    - `peering-and-hub-spoke.md`: Peering (non-transitive), gateway transit, Virtual WAN vs DIY hub, Virtual Network Manager
+    - `hybrid-connectivity.md`: VPN Gateway and ExpressRoute
+      - _SKUs_
+      - _active-active_
+      - _route-based_
+      - _BGP_
+      - _ExpressRoute peerings, Global Reach, FastPath_
+    - `private-endpoints-and-dns.md`: Private Link and DNS
+      - _privatelink.* zones_
+      - _zone links_
+      - _DNS Private Resolver_
+      - _168.63.129.16_
+      - _DNS is the usual failure_
+    - `load-balancing-options.md`: Load Balancer vs Application Gateway vs Front Door vs Traffic Manager
+      - _layer, scope, WAF placement, decision tree_
+    - `azure-firewall.md`: Azure Firewall
+      - _tiers_
+      - _rule collections_
+      - _firewall policy_
+      - _forced tunneling_
+      - _IDPS/TLS inspection_
+      - _DNS proxy_
+    - `outbound-and-bastion.md`: Default outbound access retirement (verify date) ; NAT Gateway ; SNAT exhaustion ; Azure Bastion
+    - `network-watcher.md`: IP flow verify, next hop, connection troubleshoot, packet capture, Connection Monitor
+    - **runbooks/**: 
+      - `fix-private-endpoint-dns.md`: Private endpoint resolves to a public IP
+        - _zone linking_
+        - _custom DNS forwarding_
+        - _on-prem conditional forwarders_
+  - **compute/**: 
+    - `virtual-machines.md`: VMs
+      - _size naming_
+      - _availability sets vs zones vs scale sets_
+      - _disk types_
+      - _temp disk is ephemeral_
+      - _Spot_
+      - _Hybrid Benefit_
+    - `vm-scale-sets.md`: Flexible vs Uniform ; autoscale ; upgrade policies ; health extension
+    - `images-and-gallery.md`: Marketplace images ; Compute Gallery ; generalization ; VM Image Builder
+    - `extensions-and-run-command.md`: Custom Script Extension ; Run Command ; Azure Monitor Agent ; extension failure triage
+    - `app-service-and-functions.md`: App Service plans, slots, VNet integration vs private endpoints ; Functions hosting plans (verify Flex Consumption) and triggers
+    - `avd.md`: Azure Virtual Desktop
+      - _host pools_
+      - _FSLogix_
+      - _scaling plans_
+    - **runbooks/**: 
+      - `reset-vm-access.md`: Lost RDP/SSH
+        - _VMAccess extension_
+        - _serial console_
+        - _Run Command_
+        - _repair VM_
+      - `resize-vm.md`: Resize
+        - _size availability_
+        - _deallocate requirement_
+        - _NIC and disk limits_
+  - **containers/**: 
+    - `aks.md`: AKS
+      - _networking (Azure CNI overlay, Cilium_
+      - _kubenet retirement - verify)_
+      - _node pools_
+      - _Entra integration_
+      - _workload identity_
+      - _upgrades and node images_
+    - `acr-and-container-apps.md`: ACR (managed identity pull, tasks, geo-replication) ; Container Apps vs Container Instances
+  - **storage/**: 
+    - `storage-accounts.md`: Storage accounts
+      - _redundancy options_
+      - _access tiers and early deletion_
+      - _hierarchical namespace_
+      - _firewall_
+      - _disabling shared key_
+      - _minimum TLS_
+    - `access-and-sas.md`: Entra data roles vs account keys vs SAS (user delegation preferred) ; stored access policies ; key rotation
+    - `data-protection.md`: Soft delete ; versioning ; point-in-time restore ; immutability ; lifecycle rules
+    - `files-disks-and-azcopy.md`: Azure Files identity auth and File Sync ; managed disk types and encryption options ; AzCopy auth and tuning
+  - **databases/**: 
+    - `azure-sql.md`: SQL Database vs Managed Instance vs SQL on VM ; DTU vs vCore ; Entra auth ; failover groups ; PITR and LTR ; TDE with CMK
+    - `open-source-dbs.md`: PostgreSQL and MySQL Flexible Server
+      - _HA_
+      - _private access vs private endpoint_
+      - _major upgrades_
+    - `cosmos-db.md`: Cosmos DB
+      - _APIs_
+      - _partition key choice_
+      - _RU models_
+      - _consistency levels_
+  - **integration-and-monitoring/**: 
+    - `messaging-services.md`: Service Bus vs Event Grid vs Event Hubs vs Storage Queues with AWS analogs
+    - `azure-monitor.md`: Azure Monitor
+      - _Log Analytics workspace design_
+      - _data collection rules and Azure Monitor Agent_
+      - _diagnostic settings_
+      - _alerts and action groups_
+      - _ingestion cost tiers_
+    - `kql-cookbook.md`: KQL for operations
+      - _where, summarize, extend, join, bin_
+      - _heartbeat, performance, App Insights failures_
+    - **kql/**: 
+      - `vm-heartbeat-missing.kql`: VMs that stopped reporting
+      - `app-insights-failed-requests.kql`: Failed requests by operation and result code
+    - `update-manager-and-automation.md`: Azure Update Manager ; Automation runbooks with managed identity ; hybrid workers
+    - `azure-arc.md`: Arc-enabled servers and Kubernetes
+      - _onboarding at scale_
+      - _policy, monitoring and patching for non-Azure machines_
+    - `backup-and-site-recovery.md`: Recovery Services vs Backup vaults ; immutability ; cross-region restore ; ASR test failover
+  - **cost/**: 
+    - `cost-management.md`: Scopes ; cost analysis ; exports ; budgets ; anomaly alerts ; Advisor
+    - `commitments.md`: Reservations vs savings plans ; Hybrid Benefit ; exchange rules (verify)
+    - `waste-checklist.md`: Unattached disks ; orphaned public IPs ; stopped-but-not-deallocated VMs still billed ; idle gateways ; Log Analytics ingestion
+  - `ai-services.md`: Azure OpenAI and AI Foundry from the platform side (verify naming)
+    - _deployments and quotas_
+    - _private endpoints_
+    - _managed identity auth_
+    - _content filters_
+- **gcp/**: Google Cloud, lighter coverage mirrored by category
+  - _biggest differences: global VPC, project-centric everything, service accounts are both identity and resource_
+  - `foundations.md`: Organization, folders, projects
+    - _project as unit of billing, quota, APIs and IAM_
+    - _Organization Policy constraints (dry-run)_
+    - _landing zone tooling (verify current)_
+  - `gcloud.md`: gcloud CLI
+    - _configurations_
+    - _auth login vs application-default login_
+    - _--format and --filter_
+    - _--impersonate-service-account_
+    - _gcloud storage replacing gsutil_
+  - `iam-and-service-accounts.md`: IAM bindings on resources ; basic vs predefined vs custom roles ; deny policies ; conditions ; impersonation over keys ; Workload Identity Federation
+  - `networking.md`: Global VPC with regional subnets ; Shared VPC ; firewall rules vs hierarchical policies ; Cloud NAT ; Private Google Access ; Private Service Connect ; Cloud Router + HA VPN ; load balancer families ; Cloud DNS forwarding/peering zones
+  - `compute-and-containers.md`: Compute Engine (MIGs, Spot, OS Login, IAP TCP forwarding) ; Cloud Run ; GKE Autopilot vs Standard ; Artifact Registry
+  - `storage-and-databases.md`: Cloud Storage (uniform access, public access prevention, retention) ; Cloud SQL, AlloyDB, Spanner, Bigtable, Firestore, Memorystore positioning
+  - `operations-and-cost.md`: Cloud Logging buckets, sinks, retention ; Cloud Monitoring and Ops Agent ; billing export to BigQuery ; budgets ; CUDs and sustained use discounts ; labels
+- **multi-cloud/**: Translating between clouds and connecting them
+  - `service-crosswalk.md`: AWS to Azure to GCP equivalents by category
+    - _table per category with a differences-that-bite column_
+    - _false friends (resource group, NSG vs NACL, project vs account)_
+  - `identity-crosswalk.md`: Identity models compared
+    - _IAM identity + resource policies vs Entra + ARM RBAC planes vs GCP bindings_
+    - _trust policy analogs (federated credentials, WIF)_
+    - _where no analog exists_
+  - `networking-crosswalk.md`: Network models compared
+    - _VPC scope regional/regional/global_
+    - _subnet scope AZ/regional/regional_
+    - _stateful filters_
+    - _no Azure/GCP NACL twin_
+    - _peering transitivity_
+    - _reserved IPs per subnet_
+    - _default egress_
+  - `cross-cloud-connectivity.md`: Connecting clouds
+    - _IPsec + BGP between providers_
+    - _dedicated cross-cloud interconnect options (verify)_
+    - _CIDR planning_
+    - _DNS forwarding between clouds_
+  - `cross-cloud-workload-identity.md`: Workloads in one cloud calling another
+    - _AWS role to Azure federated credential_
+    - _Azure managed identity to AssumeRoleWithWebIdentity_
+    - _GCP WIF from AWS/Azure_
+    - _no static keys_
+  - **runbooks/**: 
+    - `aws-azure-ha-vpn.md`: AWS to Azure HA VPN with BGP
+      - _active-active VNet gateway_
+      - _two AWS connections, four tunnels_
+      - _APIPA BGP peer addresses_
+      - _ASNs_
+      - _verification_
+    - `aws-gcp-ha-vpn.md`: AWS to GCP HA VPN
+      - _HA VPN interfaces_
+      - _Cloud Router BGP_
+      - _four tunnels_
+- **linux/**: Linux administration organized by function. Distro differences live inside each topic, not in separate trees.
+  - _families covered: Debian/Ubuntu, RHEL family (RHEL, Rocky, Alma, CentOS Stream), Amazon Linux 2023, SUSE_
+  - _any guide where behavior diverges has a 'Distro differences' table_
+  - `distro-differences.md`: What actually differs between distros
+    - _package manager_
+    - _network config stack (netplan, ifupdown, NetworkManager, systemd-networkd)_
+    - _firewall frontend_
+    - _AppArmor vs SELinux_
+    - _log file names_
+    - _default cloud image usernames_
+    - _support lifecycles (verify)_
+  - **fundamentals/**: 
+    - `filesystem-hierarchy.md`: Where things live
+      - _/etc, /var, /opt, /usr/local, /run, /proc, /sys_
+      - _config vs state vs logs_
+    - `permissions.md`: Permission model
+      - _octal and symbolic modes_
+      - _umask_
+      - _setuid/setgid/sticky_
+      - _ACLs_
+      - _chattr_
+      - _capabilities_
+    - `processes-and-signals.md`: ps/pgrep/pkill ; TERM vs KILL vs HUP ; nice ; zombies ; /proc/PID
+    - `shell-essentials.md`: Redirection, pipes, job control, quoting ; login vs non-login profile load order
+    - `text-processing-cheatsheet.md`: grep, sed, awk, cut, sort, uniq, xargs, tr one-liners for log analysis
+    - `find-archive-rsync-cheatsheet.md`: find -exec vs xargs -0 ; tar flags ; compression choices ; rsync trailing-slash semantics
+  - **boot-and-services/**: 
+    - `boot-process.md`: UEFI/BIOS, GRUB2, kernel + initramfs, systemd
+      - _kernel cmdline_
+      - _regenerating GRUB per distro_
+      - _dracut vs update-initramfs_
+    - `systemd.md`: Units, targets, enable vs mask, drop-in overrides (systemctl edit), dependency ordering, restart policies
+    - `scheduling.md`: cron pitfalls (environment, PATH) vs systemd timers (OnCalendar, Persistent)
+    - `journald.md`: journalctl filters (-u, -b, --since, -p) ; persistent storage ; vacuuming ; forwarding
+    - **unit-templates/**: systemd unit templates
+      - `app.service`: Hardened long-running service
+        - _dedicated user_
+        - _Restart=on-failure_
+        - _ProtectSystem, PrivateTmp, NoNewPrivileges_
+      - `job.service`: Oneshot unit paired with job.timer
+      - `job.timer`: Timer with OnCalendar and Persistent
+    - **runbooks/**: 
+      - `system-will-not-boot.md`: Rescue vs emergency target ; fstab errors ; remount read-write ; cloud serial console or rescue volume
+      - `service-will-not-start.md`: systemctl status + journalctl -xeu ; config test commands ; permissions and SELinux denials ; port conflicts
+      - `recover-grub.md`: chroot from rescue ; reinstall GRUB ; UEFI vs BIOS
+  - **users-and-access/**: 
+    - `users-and-groups.md`: useradd vs adduser ; passwd/shadow/group ; locking accounts ; chage ; system vs human UIDs
+    - `sudo.md`: sudoers syntax ; visudo ; sudoers.d drop-ins ; NOPASSWD risk ; logging
+    - `ssh.md`: ed25519 keys ; sshd_config essentials ; ~/.ssh/config ProxyJump ; agent forwarding risk ; SSH certificates ; known_hosts
+    - `pam.md`: Stack order and control flags ; pam_faillock and pam_pwquality ; lockout risk while editing
+    - `join-to-active-directory.md`: realmd + sssd ; Kerberos config ; access by AD group ; sudo via AD groups ; sssd cache troubleshooting
+    - **runbooks/**: 
+      - `add-admin-user.md`: Admin user with SSH key and sudo, the auditable way
+      - `recover-root-access.md`: Rescue mode ; cloud serial console ; rescue volume
+  - **storage/**: 
+    - `disks-and-partitions.md`: lsblk/blkid ; GPT vs MBR ; fdisk/gdisk/parted ; NVMe naming ; stable /dev/disk/by-id names
+    - `filesystems.md`: ext4 vs xfs vs btrfs ; xfs cannot shrink ; fsck vs xfs_repair ; mount options
+    - `fstab.md`: UUIDs ; nofail and x-systemd.device-timeout so a missing cloud volume cannot hang boot ; testing with mount -a
+    - `lvm.md`: PV/VG/LV ; online extend ; snapshots ; pvmove
+    - `raid-and-swap.md`: mdadm create/monitor/replace ; swapfiles ; swappiness ; zram
+    - `network-filesystems.md`: NFS options (hard vs soft, nconnect) ; autofs ; CIFS with a credentials file ; EFS and Azure Files notes
+    - **runbooks/**: 
+      - `extend-filesystem-after-resize.md`: growpart ; pvresize + lvextend -r ; resize2fs vs xfs_growfs ; verify
+      - `disk-full.md`: df vs du gap ; deleted-but-open files (lsof +L1) ; journal vacuum ; inode exhaustion (df -i) ; container image cleanup
+      - `add-and-mount-volume.md`: Attach, format, mount persistently by UUID with nofail
+      - `read-only-filesystem.md`: Kernel errors in dmesg ; fsck from rescue ; underlying volume health
+  - **networking/**: 
+    - `ip-and-ss-cheatsheet.md`: iproute2 (addr, link, route, neigh, rule) and ss ; replacements for ifconfig/netstat/route
+    - `interface-configuration.md`: netplan ; /etc/network/interfaces ; nmcli and keyfiles ; systemd-networkd ; do not fight cloud-init's network config
+    - `dns-resolution.md`: resolv.conf ownership ; systemd-resolved stub and resolvectl ; nsswitch order ; search domains
+    - `host-firewall.md`: nftables underneath ; iptables-nft vs legacy ; ufw ; firewalld zones ; persistence ; layering with cloud firewalls
+    - `routing.md`: Persistent static routes per distro ; multi-NIC asymmetric routing and policy routing ; rp_filter
+    - `time-sync.md`: chrony vs timesyncd ; cloud time sources (AWS 169.254.169.123, Azure host time) ; drift diagnosis
+    - `tcpdump.md`: Capture filters ; writing and rotating pcaps ; reading with tshark
+    - **runbooks/**: 
+      - `troubleshoot-connectivity.md`: Link, IP, route, DNS, port, host firewall, cloud firewall, listening socket (ss -tlnp)
+  - **packages-and-updates/**: 
+    - `apt.md`: apt vs apt-get ; deb822 sources and signed-by keys (apt-key is gone) ; holds and pinning ; unattended-upgrades ; dpkg queries ; fixing broken installs
+    - `dnf.md`: dnf history undo ; repos and AppStream ; versionlock ; dnf-automatic ; rpm -qf/-ql/-V ; EPEL
+    - `reboots-and-kernels.md`: needs-restarting and reboot-required ; live patching ; kernel retention
+    - **runbooks/**: 
+      - `patch-server.md`: Snapshot, update, reboot window, service checks, rollback (snapshot or dnf history undo)
+      - `fix-package-manager.md`: Locks, held packages, interrupted dpkg, dependency conflicts
+  - **security/**: 
+    - `hardening-baseline.md`: Baseline for any server
+      - _minimal packages_
+      - _SSH hardening_
+      - _default-deny firewall_
+      - _automatic security updates_
+      - _auditd_
+      - _CIS mapping_
+    - `selinux.md`: Modes, contexts, booleans ; ausearch and audit2why before audit2allow ; restorecon ; semanage port/fcontext
+    - `apparmor.md`: Enforce vs complain ; aa-status ; adjusting profiles
+    - `auditd.md`: Rules for identity files, sudo and exec ; ausearch/aureport ; forwarding ; performance cost
+    - `sysctl-hardening.md`: rp_filter, redirects, syncookies, kernel pointer restrictions ; /etc/sysctl.d persistence
+    - **configs/**: Drop-in templates
+      - `sshd-hardening.conf`: /etc/ssh/sshd_config.d drop-in
+        - _key-only auth_
+        - _no root login_
+        - _AllowGroups_
+        - _modern KEX/ciphers_
+      - `sysctl-hardening.conf`: /etc/sysctl.d drop-in
+      - `audit-baseline.rules`: /etc/audit/rules.d baseline
+    - **scripts/**: 
+      - `baseline-audit.sh`: Read-only PASS/FAIL audit of baseline controls
+  - **logging/**: 
+    - `log-locations.md`: syslog vs messages ; auth.log vs secure ; journald-only systems
+    - `rsyslog-and-logrotate.md`: Remote forwarding over TCP/TLS ; logrotate copytruncate vs postrotate ; dry run with -d
+  - **performance/**: 
+    - `sixty-second-triage.md`: First-minute checks
+      - _uptime, dmesg, vmstat, mpstat, pidstat, iostat, free, sar, top and what each reveals_
+    - `cpu-memory-io.md`: Load average includes D-state ; steal time ; burst credits ; available vs free memory ; OOM killer ; iostat -x on NVMe ; cloud IOPS caps
+    - `limits.md`: ulimit soft vs hard ; systemd LimitNOFILE overrides limits.conf ; too many open files
+  - **web-servers/**: 
+    - `nginx.md`: Server blocks ; reverse-proxy headers ; TLS ; config test and reload ; common 502/504 causes
+    - `apache-httpd.md`: Vhosts ; MPMs ; .htaccess cost
+    - `certbot.md`: HTTP-01 vs DNS-01 ; renewal timer ; deploy hooks
+  - **cloud-specifics/**: 
+    - `cloud-init.md`: Stages ; cloud-config vs scripts ; once per instance-id ; logs ; clean and re-run
+    - `linux-on-aws.md`: NVMe EBS naming ; ENA ; SSM agent ; IMDSv2 token from shell ; Amazon Linux 2023 specifics (no EPEL, versioned repos)
+    - `linux-on-azure-and-gcp.md`: waagent vs cloud-init ; Azure temp disk ; serial consoles ; GCP guest environment and OS Login
+  - **troubleshooting/**: 
+    - `high-load.md`: CPU vs iowait vs D-state ; steal ; runaway processes
+    - `out-of-memory.md`: Finding OOM kills ; victim selection ; cgroup limits ; leaks
+    - `dns-failures.md`: resolvectl status ; upstream reachability ; search domain surprises ; resolver packet limits in VPCs
+    - `clock-skew.md`: chronyc tracking ; impact on TLS, Kerberos and request signing
+  - **scripts/**: General Bash utilities following scripting/bash standards
+    - `system-health-report.sh`: CPU, memory, disk, top processes, failed units, recent errors in one report
+    - `collect-support-bundle.sh`: Logs and configs into a tarball with secrets redacted
+    - `user-access-audit.sh`: Users with shells, sudo rights, authorized_keys, last login
+- **windows/**: Windows Server and client administration organized by outcome. PowerShell, GPO and registry are methods inside each topic, not folders.
+  - _method order in every how-to: GPO/Intune (fleet), PowerShell (scripted), GUI, registry (last resort, documented in registry/tweaks-index.md)_
+  - **fundamentals/**: 
+    - `versions-and-lifecycle.md`: Server 2016-2025 and client lifecycles (verify dates) ; LTSC vs Annual channel ; Standard vs Datacenter licensing
+    - `remote-management.md`: Server Core and sconfig ; WinRM and PowerShell Remoting ; RSAT ; Windows Admin Center ; OpenSSH server
+    - `roles-and-features.md`: Install-WindowsFeature vs DISM ; features on demand ; offline sources
+    - `cmdlet-quick-reference.md`: Weekly-use cmdlets grouped by task
+      - _services, processes, events, networking, disks, local users, certificates, scheduled tasks, remoting_
+  - **active-directory/**: 
+    - `concepts.md`: Forests, domains, trusts, OUs, sites and subnets, global catalog, functional levels
+    - `fsmo-roles.md`: The five roles, impact when unavailable, transfer vs seize
+    - `replication.md`: KCC ; intra vs inter-site ; repadmin /replsummary and /showrepl ; SYSVOL DFSR
+    - `dns-integration.md`: _msdcs and SRV records ; DC DNS client settings ; scavenging
+    - `objects-and-groups.md`: ActiveDirectory module ; group scopes and AGDLP ; computer secure channel repair
+    - `tiering-and-delegation.md`: OU delegation ; admin tier model ; Protected Users ; AdminSDHolder
+    - `service-accounts-gmsa.md`: gMSA prerequisites (KDS root key) ; installing and using with services and tasks
+    - `laps.md`: Windows LAPS vs legacy LAPS ; AD vs Entra backup ; retrieval permissions ; encryption
+    - `kerberos-and-ntlm.md`: Kerberos flow ; SPNs and duplicates ; delegation types and unconstrained risk ; klist ; NTLM auditing and phase-out (verify)
+    - `adcs-pki.md`: Two-tier PKI ; templates ; autoenrollment ; CRL/AIA publishing outages ; ESC misconfiguration audit
+    - `backup-and-recovery.md`: System state backup ; Recycle Bin ; authoritative vs non-authoritative restore ; DSRM ; forest recovery outline
+    - **runbooks/**: 
+      - `promote-domain-controller.md`: Prereqs (DNS, time, sites) ; Install-ADDSDomainController ; dcdiag and repadmin post-checks
+      - `demote-domain-controller.md`: Transfer roles ; demote ; DNS and metadata cleanup
+      - `seize-fsmo-and-cleanup.md`: DC lost permanently
+        - _seize_
+        - _ntdsutil metadata cleanup_
+        - _never reconnect the old DC_
+      - `reset-krbtgt.md`: Reset twice with replication between resets ; RODC krbtgt accounts ; ticket impact
+      - `restore-deleted-object.md`: Recycle Bin restore with group memberships
+      - `ad-health-check.md`: dcdiag, repadmin, DNS tests, PDC emulator time source, SYSVOL state
+      - `fix-broken-trust-relationship.md`: Test-ComputerSecureChannel -Repair before rejoining
+    - **scripts/**: 
+      - `Get-StaleADAccount.ps1`: Inactive users/computers by lastLogonTimestamp (replication lag caveat) ; report then optional disable with -WhatIf
+      - `Get-ADReplicationHealth.ps1`: Replication status summary across DCs
+      - `Get-PrivilegedGroupMember.ps1`: Recursive membership of privileged groups
+  - **group-policy/**: 
+    - `processing.md`: LSDOU ; block/enforced ; security filtering and the Authenticated Users read requirement ; WMI filters ; loopback merge vs replace
+    - `central-store-and-preferences.md`: ADMX central store ; policies vs preferences ; tattooing ; item-level targeting
+    - `baseline-gpos.md`: Recommended baseline set
+      - _password/lockout and fine-grained policies_
+      - _audit policy_
+      - _security options_
+      - _firewall_
+      - _legacy protocol disablement_
+    - `troubleshooting.md`: GPO not applying
+      - _gpresult /h_
+      - _GroupPolicy operational log_
+      - _SYSVOL replication_
+      - _filtering_
+      - _CSE errors_
+    - **runbooks/**: 
+      - `backup-and-restore-gpos.md`: Backup-GPO, Restore-GPO, migration tables
+      - `deploy-registry-setting-via-gpo.md`: Push a registry value with Preferences and item-level targeting
+    - **scripts/**: 
+      - `Export-AllGPOReport.ps1`: HTML/XML report for every GPO plus link map
+  - **dns-dhcp/**: 
+    - `windows-dns.md`: Zone types ; conditional forwarders vs stub zones ; forwarders vs root hints ; scavenging intervals ; debug logging
+    - `windows-dhcp.md`: Scopes, options, reservations ; failover modes ; AD authorization
+  - **networking/**: 
+    - `tcpip-configuration.md`: NetTCPIP/NetAdapter cmdlets vs netsh ; interface metrics ; DNS client ; prefer IPv4 over disabling IPv6
+    - `windows-firewall.md`: Profiles and network location ; NetSecurity cmdlets ; GPO rule merge ; logging
+    - `smb.md`: Versions ; SMBv1 removal ; signing and encryption ; SMB over QUIC ; Get-SmbConnection
+    - `rdp.md`: NLA ; RD Gateway ; certificates ; CredSSP errors ; port changes are not security
+    - `proxy-settings.md`: WinINET vs WinHTTP ; netsh winhttp ; PAC/WPAD risk
+    - `network-troubleshooting.md`: Test-NetConnection, Resolve-DnsName, pktmon, netsh trace, Get-NetTCPConnection
+  - **registry/**: 
+    - `structure-and-safety.md`: Hives and files ; data types ; reg export before edits ; why direct edits are the last resort
+    - `reg-file-format.md`: .reg header, delete syntax, quoting, silent import
+    - `deploying-at-scale.md`: GPO Preferences ; Intune settings catalog/custom OMA-URI ; idempotent PowerShell (New-ItemProperty -Force)
+    - `tweaks-index.md`: Every registry change documented in this repo, mapped to the outcome file that owns it
+      - _prevents duplicate and orphan tweaks_
+    - **templates/**: 
+      - `tweak-template.reg`: .reg template with documentation comments and a matching revert file convention
+  - **storage/**: 
+    - `disks-and-volumes.md`: Storage cmdlets vs diskpart ; initialize, partition, format ; Resize-Partition with Get-PartitionSupportedSize
+    - `ntfs-and-share-permissions.md`: Inheritance ; icacls ; share vs NTFS (most restrictive wins) ; ownership
+    - `file-services.md`: Shares ; access-based enumeration ; FSRM ; VSS ; DFS Namespaces and Replication
+    - **runbooks/**: 
+      - `extend-system-drive.md`: Extend C: after a cloud disk resize, including the recovery partition in the way
+      - `reclaim-disk-space.md`: DISM component cleanup ; SoftwareDistribution ; temp ; finding large files
+  - **updates-and-patching/**: 
+    - `windows-update-explained.md`: Cumulative updates, SSU, .NET, out-of-band ; pending reboot detection
+    - `wsus-and-alternatives.md`: WSUS maintenance ; deprecation status (verify) ; Azure Update Manager ; SSM Patch Manager ; Intune/WUfB ; hotpatch (verify)
+    - **runbooks/**: 
+      - `fix-failing-updates.md`: DISM /RestoreHealth then SFC ; reset update components ; CBS.log ; Get-WindowsUpdateLog
+      - `emergency-patch-rollout.md`: Test ring ; expedite ; verify by build number ; reporting
+  - **security/**: 
+    - `hardening-baseline.md`: Microsoft security baselines vs CIS ; applying via GPO ; testing impact
+    - `legacy-protocols.md`: SMBv1, NTLMv1/LM, LLMNR, NetBIOS-NS, TLS 1.0/1.1, WDigest
+      - _detect usage before disabling each_
+    - `credential-protection.md`: LSA protection ; Credential Guard ; Protected Users ; local admin restriction ; cached logons
+    - `defender-and-application-control.md`: Defender AV cmdlets ; exclusion hygiene ; tamper protection ; ASR rules ; AppLocker vs App Control for Business (audit first)
+    - `bitlocker-and-audit-policy.md`: BitLocker recovery key escrow ; advanced audit policy subcategories ; log sizing
+    - **scripts/**: 
+      - `Get-LegacyProtocolUsage.ps1`: Evidence of SMBv1/NTLMv1/TLS 1.0 use before disabling
+      - `Get-LocalAdminMember.ps1`: Local Administrators membership across servers
+  - **event-logs/**: 
+    - `event-log-essentials.md`: Classic vs operational channels ; sizes ; wevtutil ; 1102 when the log is cleared
+    - `key-event-ids.md`: Security (4624/4625 logon types, 4648, 4672, 4720-4726, 4728/4732/4756, 4740, 4768/4769/4771, 4776) ; System (41, 1074, 6005/6006/6008, 7034/7036/7045)
+    - `get-winevent-cookbook.md`: FilterHashtable vs Where-Object ; XPath ; remote queries ; export
+    - `event-forwarding.md`: WEF collector vs source initiated ; subscriptions ; shipping to a SIEM
+    - **scripts/**: 
+      - `Get-AccountLockoutSource.ps1`: Lockout origin from PDC emulator 4740 events
+      - `Get-RebootHistory.ps1`: 1074/6008/41 timeline with reasons
+  - **troubleshooting/**: 
+    - `resource-exhaustion.md`: CPU, memory, disk
+      - _Resource Monitor, perfmon_
+      - _pool leaks_
+      - _WMI provider host spikes_
+    - `boot-and-crash.md`: WinRE ; safe mode ; bcdedit ; dump configuration ; WinDbg !analyze -v basics ; cloud serial consoles
+    - `slow-logon-and-profiles.md`: GPO timing ; profile size ; temp profiles ; ProfileList ; FSLogix
+    - `sysinternals.md`: Process Explorer, Process Monitor, Autoruns, TCPView, PsExec, RAMMap and when to use each
+  - **roles/**: 
+    - `iis.md`: Sites and app pools ; identities ; bindings and SNI ; certificates ; logs ; 500 vs 503 causes
+    - `hyper-v.md`: Switch types ; generation 1 vs 2 ; checkpoints ; live migration ; export/import
+    - `remote-desktop-services.md`: Broker, session host, gateway ; CAL modes and grace period
+  - `endpoint-management.md`: Intune and Autopilot, light coverage
+    - _enrollment_
+    - _settings catalog_
+    - _compliance_
+    - _Win32 apps_
+    - _Autopilot profiles and ESP troubleshooting_
+  - **cloud-specifics/**: 
+    - `windows-on-aws.md`: EC2Launch v2 ; password retrieval ; ENA/NVMe drivers ; license-included vs BYOL ; SSM agent
+    - `windows-on-azure.md`: VM agent ; Hybrid Benefit ; activation endpoints ; serial console
+    - `sysprep-and-images.md`: sysprep /generalize ; unattend.xml ; cloud image tooling
+  - **scripts/**: General PowerShell utilities following scripting/powershell standards
+    - `Get-SystemHealthReport.ps1`: CPU, memory, disk, stopped auto-start services, pending reboot, last patch
+    - `Get-PendingReboot.ps1`: CBS, Windows Update, PendingFileRenameOperations and ConfigMgr checks
+    - `Get-InstalledSoftware.ps1`: From Uninstall registry keys, never Win32_Product (it triggers MSI self-repair)
+    - `Get-CertificateExpiry.ps1`: Certificates expiring within N days, local or remote
+    - `Test-PortMatrix.ps1`: Many host:port pairs in parallel, output as a matrix
+    - `Invoke-LogCollection.ps1`: Zip event logs, setup logs and system info for support
+- **networking/**: Vendor-neutral networking: the concepts every cloud construct is built on
+  - **fundamentals/**: 
+    - `osi-and-tcpip.md`: Layers as a troubleshooting tool
+      - _where SGs, NACLs, ALBs and NLBs sit_
+    - `ipv4-subnetting.md`: CIDR math ; RFC 1918 ; CGNAT 100.64.0.0/10 ; link-local 169.254.0.0/16 (metadata services) ; summarization ; reserved IPs per subnet by cloud
+    - `subnet-cheatsheet.md`: /8 to /32 with masks, host counts and usable counts per cloud
+    - `ipv6-essentials.md`: GUA, ULA, link-local ; SLAAC vs DHCPv6 ; /64 subnets ; never block ICMPv6 wholesale
+    - `tcp-and-udp.md`: Handshake and states (TIME_WAIT, CLOSE_WAIT) ; window scaling ; MTU/MSS and PMTUD black holes ; keepalives vs idle timeouts on LBs and NATs
+    - `ports-reference.md`: Common service ports including AD (88, 135, 389, 445, 464, 636, 3268, dynamic RPC 49152-65535)
+    - `nat.md`: SNAT vs DNAT ; port exhaustion ; hairpin NAT ; NAT traversal
+  - **dns/**: 
+    - `how-resolution-works.md`: Stub, recursive, root, TLD, authoritative ; caching layers ; negative caching via SOA
+    - `record-types.md`: A, AAAA, CNAME (no apex), ALIAS, MX, TXT, SRV, CAA, NS, SOA, PTR
+    - `ttl-and-changes.md`: Propagation is caching ; lower TTL at least one old-TTL ahead ; registrar NS TTLs
+    - `split-horizon-and-forwarding.md`: Internal vs external answers ; conditional forwarding ; hybrid resolver patterns
+    - `email-records.md`: SPF (10-lookup limit), DKIM, DMARC rollout from none to reject, MTA-STS
+    - `dns-troubleshooting.md`: dig, nslookup, Resolve-DnsName
+      - _+trace_
+      - _querying a specific server_
+      - _authoritative vs cached_
+      - _CNAME chains_
+  - **routing/**: 
+    - `routing-fundamentals.md`: Longest prefix match ; distance and metrics ; static vs dynamic ; blackholes
+    - `bgp-for-cloud-engineers.md`: eBGP vs iBGP ; private ASNs ; path selection ; prepending and local preference ; MED ; communities ; prefix limits on cloud VPN/DX/ER
+    - `ecmp.md`: Flow hashing ; VPN ECMP ; asymmetry with stateful devices
+  - **vpn/**: 
+    - `ipsec.md`: IKEv1 vs IKEv2 ; phase 1 vs phase 2 ; proposals and DH groups ; PFS ; DPD ; NAT-T on UDP 4500 ; route-based vs policy-based selectors
+    - `vpn-troubleshooting.md`: Phase 1 fails ; phase 2 fails ; up but no traffic ; flapping and rekey collisions
+    - `remote-access-and-wireguard.md`: IKEv2, SSL VPN, WireGuard (AllowedIPs as routing) ; split vs full tunnel ; ZTNA alternatives
+  - `sd-wan.md`: Overlay vs underlay ; orchestrators ; app-aware routing ; local breakout ; cloud on-ramps (TGW Connect, Azure vWAN NVAs, GCP NCC) ; SASE relationship
+  - `load-balancing.md`: L4 vs L7 ; algorithms ; health checks ; persistence ; draining ; TLS termination vs passthrough ; X-Forwarded-For and PROXY protocol
+  - **http/**: 
+    - `http-for-operators.md`: Methods ; status codes and who generated them ; headers that matter ; HTTP/2 and HTTP/3 ; keep-alive
+    - `curl-cookbook.md`: -v and --trace-ascii ; timing breakdown with -w ; --resolve to test before DNS cutover ; mTLS ; redirects
+    - `cors-and-caching.md`: Preflight and credentials ; CORS is a browser rule ; Cache-Control, ETag, CDN cache keys and purges
+  - `firewalls-and-proxies.md`: Stateless vs stateful ; NGFW features ; zones and default deny ; rule review ; forward vs reverse proxies ; TLS interception implications ; FQDN egress filtering
+  - **packet-analysis/**: 
+    - `tcpdump-and-wireshark.md`: BPF capture filters ; display filters for TCP problems, TLS, DNS ; follow stream ; expert info
+    - `reading-a-capture.md`: Resets vs timeouts ; retransmissions ; zero windows ; TLS alerts ; MSS in SYN packets
+  - **troubleshooting/**: 
+    - `layered-method.md`: Bottom-up vs top-down vs divide and conquer ; evidence to collect at each layer
+    - `mtu-problems.md`: Small requests work, large ones hang ; DF ping sizing ; MSS clamping ; tunnel overhead math
+    - `asymmetric-routing.md`: Why stateful devices drop it ; multi-NIC hosts ; detection
+    - `throughput-and-latency.md`: Bandwidth-delay product ; iperf3 ; window limits ; per-flow cloud limits (verify)
+    - `tools-reference.md`: ping, traceroute, mtr, nc, nmap (authorized use only), ss, iperf3, openssl s_client and what each proves
+- **security/**: Vendor-neutral security: principles, identity protocols, PKI, detection and response
+  - **frameworks-and-compliance/**: 
+    - `shared-responsibility.md`: IaaS vs PaaS vs SaaS split and common misreadings
+    - `nist-csf.md`: CSF 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover) ; profiles ; mapping controls
+    - `cis-controls-and-benchmarks.md`: Controls v8 implementation groups ; benchmark levels ; tooling
+    - `iso-27001-and-soc2.md`: Certification vs attestation ; SOC 2 Type I vs II ; evidence engineers get asked for
+    - `regulated-industries.md`: PCI DSS 4.x, HIPAA, GLBA/FFIEC, GDPR: logging, encryption, access review and retention duties for infrastructure
+    - `audit-evidence.md`: Exports vs screenshots vs config-as-code ; continuous compliance ; evidence retention
+  - **identity-and-access/**: 
+    - `principles.md`: Least privilege, separation of duties, just-in-time access, need-to-know in cloud terms
+    - `saml.md`: SP vs IdP initiated ; signed assertions ; certificate rollover ; clock skew and audience errors
+    - `oauth2-and-oidc.md`: Auth code + PKCE, client credentials, device code ; ID vs access tokens ; JWT validation (iss, aud, exp, JWKS signature)
+    - `scim.md`: Provisioning lifecycle ; deprovisioning as a security control
+    - `kerberos-and-ldap.md`: Tickets, KDC, SPNs, 5-minute skew, keytabs ; LDAP binds, LDAPS vs StartTLS, signing and channel binding
+    - `mfa-strength.md`: SMS weakest ; push fatigue and number matching ; TOTP ; FIDO2/passkeys as phishing-resistant
+    - `privileged-access.md`: Vaulting ; session recording ; break-glass design ; JIT elevation
+    - `non-human-identities.md`: Inventory ; an owner per identity ; federation over keys ; rotation ; unused detection
+  - **pki-and-certificates/**: 
+    - `pki-concepts.md`: Chains and intermediates ; trust stores ; CRL vs OCSP (verify OCSP deprecation by public CAs) ; key usage and EKU ; SANs, not CN
+    - `tls-handshake.md`: TLS 1.2 vs 1.3 ; SNI ; ALPN ; cipher suites ; where termination happens
+    - `openssl-cookbook.md`: Key and CSR with SANs ; inspect ; verify chain ; s_client with -servername ; PEM/DER/PFX conversion ; key-matches-cert check
+    - `certificate-lifecycle.md`: Inventory ; expiry monitoring ; ACME and cloud-managed certs ; max validity shrinking toward 47 days (verify CA/B Forum dates), so automation is mandatory
+    - `internal-ca-options.md`: AD CS ; AWS Private CA ; step-ca and Vault/OpenBao PKI ; distributing root trust
+    - **runbooks/**: 
+      - `replace-expiring-certificate.md`: Find every place it lives (LBs, CDNs, servers, appliances, pinned clients) ; chain order ; reloads ; external verification
+    - **troubleshooting/**: 
+      - `tls-errors.md`: Unknown CA or incomplete chain ; name mismatch ; expired ; protocol mismatch ; missing SNI ; clock skew
+  - **secrets-management/**: 
+    - `principles.md`: Never in git, images or user data ; short-lived over long-lived ; central store ; audit ; rotation
+    - `tooling-options.md`: Cloud secret stores, Vault/OpenBao (verify), SOPS with KMS, External Secrets Operator
+    - `leaked-secret-response.md`: Rotate first, then scrub history (history rewrite is not containment) ; check usage logs ; push protection and pre-commit scanning
+  - **vulnerability-management/**: 
+    - `prioritization.md`: CVSS base vs environmental ; EPSS ; CISA KEV ; exposure and criticality ; SLAs by tier
+    - `scanning-tools.md`: OS, container (Trivy, Grype), IaC (Checkov, Trivy), dependency (Dependabot, Renovate) and SBOM (Syft) scanners
+  - **detection/**: 
+    - `what-to-log.md`: Identity events, privilege changes, control-plane audit, flows, DNS queries, endpoint telemetry ; time sync ; retention by regulation
+    - `siem-basics.md`: Ingestion cost control ; normalization ; rule tuning ; SOAR basics
+    - `high-value-detections.md`: Root/break-glass use ; MFA disabled ; new keys ; impossible travel ; mass deletion ; security tooling disabled ; new public exposure ; mining indicators
+  - **incident-response/**: 
+    - `ir-lifecycle.md`: Prepare, detect, contain, eradicate, recover, learn (NIST SP 800-61r3 - verify) ; roles ; comms
+    - `cloud-forensics.md`: Preserve before changing ; disk snapshots ; memory capture ; log export integrity ; chain of custody ; isolate vs terminate
+    - **playbooks/**: 
+      - `compromised-cloud-credentials.md`: Contain (deactivate, revoke sessions, deny policy) ; scope via audit logs ; hunt persistence (users, keys, roles, functions, federation) ; recover
+      - `compromised-user-account.md`: Revoke tokens ; reset and re-register MFA ; mailbox rules and OAuth consents ; lateral movement checks
+      - `exposed-storage.md`: Public bucket or container
+        - _contain_
+        - _determine access from logs_
+        - _notification obligations_
+      - `cryptomining.md`: Isolate ; snapshot ; find entry point ; persistence ; spend guardrails
+      - `ransomware.md`: Isolate ; preserve ; identity reset including krbtgt ; restore from immutable backups ; validate before reconnecting
+    - `incident-report-template.md`: Timeline, impact, contributing factors, actions, evidence index
+  - `threat-modeling.md`: STRIDE ; data flow diagrams ; a 30-minute version for design reviews
+  - `zero-trust.md`: NIST SP 800-207 tenets ; identity and device as the perimeter ; practical first steps
+- **databases/**: Database engines, vendor-neutral administration. Managed-service specifics live under each cloud.
+  - **fundamentals/**: 
+    - `choosing-a-database.md`: Relational, key-value, document, wide-column, graph, time-series, search
+      - _decide by access pattern, consistency and scale_
+    - `transactions-and-isolation.md`: ACID ; isolation levels and their anomalies ; MVCC ; per-engine defaults
+    - `indexing.md`: B-tree vs hash vs GIN/GiST ; composite column order ; covering indexes ; write cost ; reading plans
+    - `backup-strategy.md`: Logical vs physical ; full/diff/log ; PITR ; RPO/RTO mapping ; restore tests
+    - `replication-and-ha.md`: Sync vs async ; failover and split-brain ; quorum ; replica lag ; connection routing
+    - `connection-management.md`: Pooling (PgBouncer, ProxySQL, RDS Proxy) ; max connection math ; timeouts
+    - `sql-cookbook.md`: Joins, window functions, CTEs, upserts per engine, pagination
+  - **mysql/**: 
+    - `configuration.md`: innodb_buffer_pool_size ; redo log ; max_connections ; utf8mb4 ; sql_mode
+    - `users-and-privileges.md`: user@host semantics ; roles ; auth plugins (mysql_native_password removal - verify) ; least privilege
+    - `backup-and-restore.md`: mysqldump --single-transaction ; MySQL Shell dump utilities ; XtraBackup ; binlog PITR
+    - `replication.md`: GTID replication ; semi-sync ; InnoDB Cluster ; lag diagnosis
+    - `performance.md`: Slow log ; EXPLAIN ANALYZE ; performance_schema and sys ; lock waits
+    - `versions.md`: 8.0 end of life and 8.4 LTS (verify) ; upgrade checker ; MariaDB divergence
+    - **scripts/**: 
+      - `users-and-grants.sql`: Users, hosts, auth plugins and privileges
+      - `top-statements.sql`: Statement latency from the sys schema
+      - `table-sizes.sql`: Data and index size per table
+      - `lock-waits.sql`: InnoDB blocking chains
+  - **postgresql/**: 
+    - `configuration.md`: shared_buffers ; work_mem is per operation ; effective_cache_size ; pg_hba rule order ; reload vs restart
+    - `roles-and-privileges.md`: Login vs group roles ; default privileges ; public schema changes in 15+ ; predefined roles
+    - `backup-and-restore.md`: pg_dump formats ; pg_dumpall globals ; pg_basebackup ; WAL archiving and PITR ; pgBackRest
+    - `replication.md`: Streaming ; slots and WAL retention risk ; logical replication ; Patroni
+    - `vacuum-and-wraparound.md`: Autovacuum tuning ; bloat ; transaction ID wraparound prevention and emergency
+    - `performance.md`: EXPLAIN (ANALYZE, BUFFERS) ; pg_stat_statements ; pg_locks + pg_stat_activity ; checkpoints
+    - `upgrades.md`: pg_upgrade --link vs logical replication vs dump/restore ; extensions ; ANALYZE afterwards
+    - **scripts/**: 
+      - `blocking-queries.sql`: Who blocks whom
+      - `long-running-queries.sql`: Active queries over N seconds with cancel vs terminate guidance
+      - `bloat-estimate.sql`: Table and index bloat
+      - `unused-indexes.sql`: Indexes never scanned
+      - `wraparound-risk.sql`: age(datfrozenxid) per database
+      - `replication-status.sql`: Replica lag and slot retention
+  - **sql-server/**: 
+    - `instance-configuration.md`: Max server memory ; MAXDOP and cost threshold ; tempdb files ; instant file initialization
+    - `security.md`: Logins vs users ; contained users ; roles ; TDE ; Always Encrypted ; orphaned users after restore
+    - `backup-and-restore.md`: Recovery models ; restore sequences ; tail-log backups ; COPY_ONLY ; backup to URL ; VERIFYONLY is not a restore test
+    - `high-availability.md`: Availability groups ; FCIs ; log shipping ; licensing for passive replicas
+    - `maintenance-and-performance.md`: Index and statistics jobs (Ola Hallengren) ; CHECKDB ; wait stats ; Query Store ; blocking and deadlocks via system_health
+    - `versions-and-licensing.md`: Editions ; core licensing in cloud ; support dates (verify)
+    - **scripts/**: 
+      - `backup-history.sql`: Last backup per database and type, with gaps flagged
+      - `wait-stats.sql`: Top waits since restart excluding benign waits
+      - `blocking-chains.sql`: Current blocking tree
+      - `database-files.sql`: File sizes, free space, autogrowth settings
+      - `orphaned-users.sql`: Detect and remap orphaned users
+  - `oracle-for-migrations.md`: What a cloud engineer needs about Oracle
+    - _sqlplus_
+    - _RMAN and Data Pump concepts_
+    - _cloud licensing rules (verify)_
+    - _common migration targets_
+  - `redis-and-valkey.md`: Data structures ; RDB vs AOF ; eviction ; cluster mode ; licensing history and the Valkey fork (verify)
+  - `mongodb.md`: Replica sets ; sharding basics ; backup options ; DocumentDB and Cosmos compatibility caveats
+  - **runbooks/**: 
+    - `point-in-time-restore.md`: Engine-agnostic PITR with per-engine command sections
+    - `rotate-app-db-credentials.md`: Dual-user or pool-refresh strategy ; secret store update ; verification
+    - `database-is-slow.md`: Saturation vs blocking vs bad plan vs missing index vs connection storm ; first queries per engine
+- **containers/**: Vendor-neutral containers and Kubernetes. Cloud-managed specifics under each cloud.
+  - **docker/**: 
+    - `concepts.md`: Images, layers, digests vs tags, OCI, containerd/runc
+    - `dockerfile-best-practices.md`: Multi-stage ; small bases (musl trade-offs) ; non-root USER ; cache-friendly ordering ; pin by digest ; .dockerignore ; BuildKit secrets
+    - `networking-and-storage.md`: Bridge, host, overlay ; port publishing ; DNS between containers ; volumes vs bind mounts ; UID mapping
+    - `compose.md`: Services, networks, volumes ; profiles ; healthcheck-gated depends_on ; env files
+    - `image-security.md`: Trivy/Grype ; SBOM ; cosign signing ; registry policies
+    - `troubleshooting.md`: Exit codes 137, 139, 143 ; logs, inspect, events ; disk cleanup risks
+    - **templates/**: 
+      - `Dockerfile.python`: Multi-stage Python, slim, non-root
+      - `Dockerfile.node`: Multi-stage Node, non-root
+      - `Dockerfile.go`: Static Go binary on distroless
+      - `compose.yaml`: App + database + reverse proxy local stack
+  - **kubernetes/**: 
+    - `architecture.md`: API server, etcd, scheduler, controllers, kubelet, kube-proxy ; reconciliation loops
+    - `kubectl-cookbook.md`: Contexts ; -o jsonpath ; logs --previous ; exec ; port-forward ; debug containers ; --dry-run=client -o yaml
+    - `workloads.md`: Deployments, StatefulSets, DaemonSets, Jobs ; rollout and rollback ; PDBs
+    - `services-ingress-gateway.md`: Service types ; Ingress controllers ; Gateway API ; ingress-nginx project status (verify)
+    - `config-and-secrets.md`: ConfigMaps ; Secrets are base64, not encryption ; External Secrets ; etcd encryption
+    - `storage.md`: PV/PVC/StorageClass ; CSI ; access modes ; reclaim policies ; expansion
+    - `scheduling-and-resources.md`: Requests vs limits ; QoS classes ; CPU throttling ; affinity, taints, topology spread
+    - `autoscaling.md`: HPA, VPA, Cluster Autoscaler vs Karpenter, KEDA
+    - `security.md`: RBAC ; service account tokens ; Pod Security Standards ; network policies need CNI support ; admission policy (Kyverno, Gatekeeper)
+    - `networking-and-dns.md`: Pod networking model ; CNI choices ; CoreDNS and the ndots:5 gotcha ; kube-proxy modes
+    - `helm-and-kustomize.md`: Charts, values, releases, rollback, OCI charts ; Kustomize overlays ; when to use which
+    - `gitops.md`: Argo CD vs Flux ; drift and self-heal ; secrets in GitOps
+    - `upgrades.md`: Version skew ; deprecated API checks ; upgrade order ; draining
+    - **troubleshooting/**: 
+      - `pod-states.md`: Pending, CrashLoopBackOff, ImagePullBackOff, OOMKilled, CreateContainerConfigError, stuck Terminating
+      - `service-unreachable.md`: Empty endpoints (selector mismatch) ; network policy ; DNS ; LB health checks
+      - `node-problems.md`: NotReady ; disk and memory pressure ; eviction thresholds
+    - **manifests/**: 
+      - `deployment.yaml`: Probes, resources, securityContext, topology spread
+      - `service.yaml`: ClusterIP service
+      - `httproute.yaml`: Gateway API HTTPRoute
+      - `networkpolicy-default-deny.yaml`: Default deny plus DNS egress allow
+      - `pdb.yaml`: PodDisruptionBudget
+      - `hpa.yaml`: HPA v2
+      - `rbac-namespace-readonly.yaml`: Read-only Role and RoleBinding
+  - `managed-kubernetes-compared.md`: EKS vs AKS vs GKE
+    - _control plane cost and SLA_
+    - _upgrade cadence_
+    - _IAM integration_
+    - _networking defaults_
+    - _automatic modes_
+- **iac/**: Infrastructure as Code: tools, standards, reusable modules and state operations
+  - `choosing-a-tool.md`: Terraform/OpenTofu vs CloudFormation vs CDK vs Bicep vs Pulumi
+    - _multi-cloud vs native_
+    - _state_
+    - _drift_
+    - _team skills_
+    - _licensing (Terraform BSL vs OpenTofu MPL)_
+  - `principles.md`: Idempotency ; immutability ; environment parity ; small blast-radius stacks ; no click-ops drift ; secrets out of code
+  - **terraform/**: 
+    - **concepts/**: 
+      - `state.md`: What state holds (secrets in plaintext) ; remote backends ; locking ; isolation strategies ; never hand-edit
+      - `providers-and-versions.md`: required_providers ; ~> constraints ; commit .terraform.lock.hcl for root modules ; provider aliases for multi-region/account
+      - `modules.md`: Inputs/outputs ; composition over deep nesting ; versioned sources ; evaluating community modules
+      - `environments.md`: Directory per environment vs workspaces vs Terragrunt/Stacks (verify) ; trade-offs
+      - `count-vs-for-each.md`: Index shifting destroys resources ; for_each keys must be known at plan time
+      - `lifecycle-and-conditions.md`: prevent_destroy, ignore_changes, create_before_destroy, replace_triggered_by ; preconditions, postconditions, check blocks
+      - `refactoring-blocks.md`: moved, import and removed blocks ; -generate-config-out
+      - `expressions-cheatsheet.md`: for expressions, splat, dynamic blocks, try, coalesce, merge, flatten, cidrsubnet
+      - `terraform-vs-opentofu.md`: License history ; divergence (OpenTofu state encryption) ; compatibility (verify current)
+    - **standards/**: 
+      - `layout-and-naming.md`: Standard file set ; naming ; default_tags ; examples and tests folders
+      - `lint-scan-test.md`: fmt and validate ; TFLint rulesets ; Checkov/Trivy ; terraform test ; pre-commit
+    - **backends/**: 
+      - `s3-backend.md`: Versioned, encrypted bucket ; native S3 lockfile vs legacy DynamoDB locking (verify deprecation) ; cross-account state ; key layout
+      - `azurerm-backend.md`: Storage container ; blob lease locking ; Entra auth over access keys
+      - **bootstrap/**: Terraform that creates its own state backend
+        - `main.tf`: State bucket with versioning, encryption, public access block and lock configuration
+        - `variables.tf`: Bootstrap inputs
+        - `outputs.tf`: Backend values for downstream stacks
+    - **modules/**: Reusable modules. Each has a README with inputs/outputs and an example.
+      - **aws-vpc/** `@tfmodule`: Multi-AZ VPC with public/private/isolated tiers
+        - _NAT per AZ toggle_
+        - _flow logs_
+        - _endpoints toggle_
+        - _cidrsubnet layout_
+        - _outputs by tier_
+      - **aws-iam-role/** `@tfmodule`: Role with trust inputs (service, account, OIDC), policies and boundary
+        - _input validation on trust_
+      - **aws-github-oidc/** `@tfmodule`: GitHub OIDC provider and scoped deploy roles
+        - _sub claim builder per repo/branch/environment_
+      - **aws-s3-bucket/** `@tfmodule`: Secure-by-default bucket
+        - _BPA_
+        - _ownership enforced_
+        - _SSE-KMS option_
+        - _versioning_
+        - _lifecycle_
+        - _TLS-only policy_
+      - **aws-kms-key/** `@tfmodule`: Customer managed key with key policy builder and rotation
+      - **aws-ec2-instance/** `@tfmodule`: Instance with IMDSv2, SSM profile, encrypted root
+        - _AMI from SSM parameter_
+      - **aws-alb/** `@tfmodule`: ALB with HTTPS, redirect, target groups, access logs
+        - _WAF association option_
+      - **aws-rds/** `@tfmodule`: RDS with subnet/parameter groups, managed password, backups, monitoring
+        - _deletion protection on by default_
+      - **aws-lambda/** `@tfmodule`: Function from zip or image with role, log retention, optional VPC and triggers
+      - **aws-org-policies/** `@tfmodule`: Attach SCP/RCP JSON from aws/foundations/policies to OUs
+      - **azure-vnet/** `@tfmodule`: VNet with subnets, NSGs and optional hub peering
+      - **azure-vm/** `@tfmodule`: VM with managed identity, disks, backup enrollment and monitoring agent
+      - **azure-storage-account/** `@tfmodule`: Secure storage account
+        - _no public blob access_
+        - _shared key off option_
+        - _private endpoint_
+        - _lifecycle_
+    - **live-example/**: Reference layout composing modules per environment (not real infrastructure)
+      - **dev/**: 
+        - `main.tf`: Dev composition of modules
+        - `backend.tf`: Dev state key
+        - `terraform.tfvars.example`: Example values. Copy to terraform.tfvars, which is git-ignored.
+      - **prod/**: 
+        - `main.tf`: Prod composition of modules
+        - `backend.tf`: Prod state key
+        - `terraform.tfvars.example`: Example values
+    - **runbooks/**: 
+      - `import-existing-resources.md`: Import blocks + generated config ; clean up ; plan must be a no-op
+      - `state-surgery.md`: state list/show/mv/rm/pull/push ; back up state first ; prefer moved blocks
+      - `stuck-state-lock.md`: Confirm nothing is running ; force-unlock by ID ; root cause
+      - `recover-lost-state.md`: Restore from bucket/blob versioning ; serial and lineage ; re-import as fallback
+      - `provider-major-upgrade.md`: Upgrade guide ; pin ; review replacements ; staged rollout
+      - `drift-detection.md`: Scheduled plan -detailed-exitcode ; refresh-only ; adopt vs revert
+      - `unexpected-replacement.md`: Reading forces-replacement ; fix the source before reaching for ignore_changes
+    - `ci-pipeline-pattern.md`: PR plan, review, apply on merge ; OIDC ; reuse the saved plan ; concurrency ; prod approvals
+  - **cloudformation/**: 
+    - `concepts.md`: Change sets ; drift ; rollback and disable-rollback for debugging ; DeletionPolicy/UpdateReplacePolicy ; exports and cross-stack coupling ; nested stacks vs modules ; StackSets ; hooks
+    - `linting.md`: cfn-lint ; cfn-guard ; IaC generator from existing resources
+    - **runbooks/**: 
+      - `update-rollback-failed.md`: ContinueUpdateRollback with resources to skip ; causes
+      - `import-into-stack.md`: Resource import with DeletionPolicy Retain
+    - **templates/**: 
+      - `vpc-baseline.yaml`: Multi-AZ VPC
+      - `cross-account-role.yaml`: Role with ExternalId parameter
+      - `github-oidc-role.yaml`: OIDC provider and scoped role
+  - `cdk.md`: CDK constructs L1/L2/L3 ; bootstrapping ; synth/diff/deploy ; context lookups ; cdk-nag ; aspects
+  - **bicep/**: 
+    - `concepts.md`: Modules ; deployment scopes ; what-if ; deployment stacks ; Azure Verified Modules ; ARM JSON relationship
+    - **templates/**: 
+      - `main.bicep`: Entry template composing modules
+      - `vnet.bicep`: VNet module
+      - `storage-account.bicep`: Secure storage module
+      - `main.bicepparam`: Parameters file
+  - **packer/**: 
+    - `concepts.md`: Builders, provisioners, post-processors ; HCL2 ; variables
+    - `aws-linux-golden.pkr.hcl`: Golden AMI with SSM and CloudWatch agents and a hardening hook
+    - `azure-windows-golden.pkr.hcl`: Compute Gallery image with sysprep
+  - **policy-as-code/**: 
+    - `overview.md`: Where policy runs: pre-commit, CI on plan JSON, deploy-time admission (Sentinel/OPA, CFN Hooks, Azure Policy)
+    - `deny-public-s3.rego`: Conftest rule against Terraform plan JSON
+    - `require-tags.rego`: Conftest rule enforcing mandatory tags
+- **config-management/**: Configuring servers after they exist
+  - `bake-vs-fry.md`: Golden images vs configure at boot vs continuous enforcement ; where Ansible, SSM, DSC and cloud-init fit
+  - **ansible/**: 
+    - `concepts.md`: Inventories (dynamic aws_ec2, azure_rm) ; plays, tasks, handlers ; idempotency ; variable precedence (the top few that matter) ; collections
+    - `windows-hosts.md`: WinRM vs SSH ; ansible.windows ; Kerberos/NTLM credentials
+    - `vault-and-testing.md`: ansible-vault ; cloud secret lookups ; no_log ; ansible-lint ; molecule ; check and diff modes
+    - **inventories/**: 
+      - `aws_ec2.yml`: Dynamic inventory keyed by tags
+      - `azure_rm.yml`: Azure dynamic inventory
+    - **playbooks/**: 
+      - `linux-baseline.yml`: Apply linux_baseline
+      - `linux-patch.yml`: Serial patching with health checks and reboot handling
+      - `windows-baseline.yml`: Apply windows_baseline
+    - **roles/**: 
+      - **linux_baseline/** `@ansible-role`: Users, SSH hardening, sysctl, auditd, time sync, firewall
+      - **windows_baseline/** `@ansible-role`: Local policy, firewall, legacy protocol disablement, event log sizes
+  - `dsc-and-machine-configuration.md`: PowerShell DSC versions (verify DSC v3) ; Azure Machine Configuration ; when still the right tool
+- **ci-cd/**: Pipelines, deployment strategies, supply-chain security
+  - `pipeline-design.md`: Build once, promote ; stages ; gates ; fast feedback
+  - `branching-and-releases.md`: Trunk-based vs GitHub flow vs GitFlow ; release branches ; feature flags
+  - `deployment-strategies.md`: Recreate, rolling, blue/green, canary, dark launches ; rollback triggers ; database change coupling
+  - `cloud-auth-from-ci.md`: OIDC federation instead of stored keys ; claim scoping ; short sessions
+  - `supply-chain-security.md`: SLSA ; provenance and signing ; SBOMs ; dependency pinning ; protected branches ; secret scanning
+  - **github-actions/**: 
+    - `workflow-essentials.md`: Triggers, jobs, matrices, concurrency, environments, caching, artifacts ; reusable workflows vs composite actions
+    - `hardening.md`: Pin actions to full SHA ; least-privilege GITHUB_TOKEN ; pull_request_target dangers ; script injection ; self-hosted runner isolation
+    - **workflows/**: Templates to copy into a target repo's .github/workflows
+      - `terraform-plan-apply.yml`: PR plan comment, apply on main with environment approval, OIDC to AWS
+      - `container-build-push-ecr.yml`: Build, scan, push to ECR via OIDC
+      - `azure-bicep-deploy.yml`: azure/login with federated credential, what-if, deploy
+      - `repo-validation.yml`: shellcheck, PSScriptAnalyzer, yamllint, markdownlint, JSON validity, front-matter check
+  - `gitlab-and-azure-devops.md`: GitLab CI id_tokens to clouds ; Azure DevOps service connections with workload identity federation ; environments and approvals
+- **observability/**: Telemetry design independent of vendor
+  - `signals.md`: Metrics, logs, traces, profiles, events: what each answers and what it costs
+  - `red-use-golden-signals.md`: RED for services, USE for resources, the four golden signals mapped to cloud metrics
+  - `slos-and-error-budgets.md`: Choosing SLIs ; SLO targets ; error budget policy ; multi-window burn-rate alerts
+  - `alerting-principles.md`: Symptoms over causes ; every page actionable with a runbook link ; severity mapping ; fatigue metrics
+  - `structured-logging.md`: JSON logs ; correlation and trace IDs ; level discipline ; PII redaction
+  - `opentelemetry.md`: SDKs vs auto-instrumentation ; Collector pipelines ; OTLP ; exporting to CloudWatch/X-Ray, Azure Monitor, Grafana
+  - `prometheus-and-grafana.md`: Pull model and exporters ; PromQL (rate vs irate, histogram_quantile) ; Alertmanager routing ; dashboards as code ; managed offerings
+  - **alert-rules/**: 
+    - `node-alerts.yaml`: Host alerts: disk fill prediction, high load, target down
+    - `blackbox-alerts.yaml`: Endpoint availability and certificate expiry
+  - `log-pipelines.md`: Fluent Bit vs Vector vs cloud agents ; buffering ; hot vs cold routing ; retention cost
+  - `synthetic-monitoring.md`: Uptime, multi-step, certificate and DNS checks ; probe locations
+- **scripting/**: Language standards and reusable building blocks. Task scripts live with their domain.
+  - **bash/**: 
+    - `standards.md`: Strict mode and its caveats ; quoting ; [[ ]] ; getopts ; trap cleanup ; log to stderr ; exit codes ; shellcheck-clean ; when to switch to Python
+    - `pitfalls.md`: Word splitting ; globbing ; pipefail with grep -q ; subshell scope ; local masking exit codes ; set -e surprises
+    - `script-template.sh`: Starter with strict mode, usage, getopts, logging, trap and --dry-run
+    - **lib/**: 
+      - `logging.sh`: Sourceable leveled, timestamped log functions
+      - `retry.sh`: Retry with exponential backoff and jitter
+  - **powershell/**: 
+    - `standards.md`: Approved verbs ; advanced functions ; SupportsShouldProcess for -WhatIf ; comment-based help ; emit objects not text ; PSScriptAnalyzer-clean ; 5.1 vs 7 compatibility
+    - `error-handling.md`: Terminating vs non-terminating ; -ErrorAction Stop inside try ; $ErrorActionPreference ; finally
+    - `remoting.md`: WinRM vs SSH remoting ; Invoke-Command fan-out and -ThrottleLimit ; the double-hop problem ; JEA
+    - `modules-and-secrets.md`: Module layout ; PSResourceGet ; SecretManagement ; never plain-text credentials
+    - `pester.md`: Pester 5 structure ; mocking ; CI integration
+    - `Script-Template.ps1`: Advanced script template with CmdletBinding, ShouldProcess, help, logging, error handling
+  - **python/**: 
+    - `standards.md`: Layout ; venv/uv ; type hints ; logging ; argparse/typer ; ruff
+    - `boto3-patterns.md`: Paginators ; waiters ; retry config ; assume-role sessions ; multi-account and multi-region fan-out ; error codes
+    - `azure-sdk-patterns.md`: DefaultAzureCredential chain ; management vs data plane clients ; paging ; retries
+    - `cli_tool_template.py`: argparse, logging, exit codes and --dry-run skeleton
+    - `multi_account_runner.py`: Iterate org accounts, assume a role, run a function per account and region, collect results
+  - **data-formats/**: 
+    - `jq-cookbook.md`: select, map, to_entries, @csv/@tsv, --arg, applied to AWS/Azure CLI output
+    - `yq-cookbook.md`: In-place YAML and Kubernetes manifest edits
+    - `regex-cheatsheet.md`: POSIX ERE vs PCRE vs .NET ; patterns for IPs, ARNs, timestamps
+- **tooling/**: The engineer's workstation and everyday tools
+  - `workstation-setup.md`: macOS, Windows (WSL2), Linux
+    - _package managers_
+    - _cloud CLIs_
+    - _kubectl, helm, terraform/tofu, jq, yq_
+    - _version managers_
+  - `ssh-client-config.md`: ProxyJump ; SSM ProxyCommand ; per-host keys ; agent and keychain
+  - **git/**: 
+    - `git-essentials.md`: Commits, refs, HEAD ; rebase vs merge ; reflog ; bisect ; cherry-pick ; worktrees
+    - `git-recovery-cookbook.md`: Amend ; reset soft/mixed/hard ; revert ; recover branches ; committed secrets (rotate first)
+    - `conventions.md`: Conventional commits ; PR templates ; CODEOWNERS ; signed commits
+  - `shell-and-editor.md`: Prompt that shows AWS profile, Azure subscription and kube context (prevents wrong-account changes) ; tmux ; VS Code extensions ; devcontainers
+  - `diagramming.md`: diagrams.net, Mermaid, diagrams-as-code ; official icon sets
+  - `ai-assisted-ops.md`: Using AI agents on infrastructure safely
+    - _read-only credentials by default_
+    - _review generated commands_
+    - _no secrets or client data in prompts_
+    - _cloud MCP servers (verify)_
+- **operations/**: Running the work: incidents, change, on-call, DR, backup, documentation
+  - **incident-management/**: 
+    - `process.md`: Declare early ; severities ; IC/comms/ops/scribe roles ; update cadence ; handoffs ; closure
+    - `severity-matrix.md`: Severity levels with impact examples and response targets
+    - `communication-templates.md`: Initial notice, updates, resolution, status page wording
+    - `postmortem-template.md`: Blameless ; timeline ; impact ; contributing factors ; what went well ; owned action items
+  - **change-management/**: 
+    - `change-types.md`: Standard, normal, emergency ; risk scoring ; lightweight CAB ; freezes
+    - `change-request-template.md`: Scope, risk, test evidence, steps, rollback, verification, comms
+    - `maintenance-window-checklist.md`: Backups verified ; rollback rehearsed ; stakeholders told ; alerts silenced on purpose and restored
+  - **on-call/**: 
+    - `rotation-design.md`: Patterns ; follow-the-sun ; escalation policies ; load fairness
+    - `handoff-template.md`: Shift handoff template
+  - **environment-discovery/**: 
+    - `inheriting-a-cloud-environment.md`: Assess an unfamiliar AWS/Azure estate in a day
+      - _accounts and subscriptions_
+      - _admins and identity sources_
+      - _regions in use_
+      - _topology and internet exposure_
+      - _logging and backup state_
+      - _cost drivers_
+      - _quick wins vs risks_
+    - `inheriting-an-on-prem-environment.md`: AD health ; DNS/DHCP ; backups ; patch state ; firewall rules ; documentation gaps
+    - `discovery-checklist.md`: Checklist form of both guides
+  - **disaster-recovery/**: 
+    - `rpo-rto-and-tiers.md`: Setting RPO/RTO per tier ; business impact analysis basics
+    - `dr-plan-template.md`: Contacts, dependencies, recovery order, per-system runbooks, validation
+    - `dr-test-plan.md`: Tabletop vs partial vs full failover ; evidence ; lessons
+  - **backup/**: 
+    - `principles.md`: 3-2-1-1-0 ; immutability ; isolation from production identity ; encryption ; restore tests are the only proof
+    - `backup-inventory-template.md`: What is backed up, how, where, retention, last tested restore
+  - `writing-runbooks.md`: Runbooks someone can follow at 3 a.m.
+    - _copy-pasteable commands_
+    - _expected output_
+    - _decision points_
+    - _standard runbook section order_
+  - `capacity-planning.md`: Forecast from metrics ; headroom policy ; quota planning ; seasonal events
+- **migrations/**: Moving workloads, from strategy through hypercare
+  - **strategy/**: 
+    - `the-7-rs.md`: Retire, retain, rehost, relocate, repurchase, replatform, refactor
+      - _criteria_
+      - _examples_
+      - _common misclassification_
+    - `phases-and-wave-planning.md`: Assess, mobilize, migrate ; grouping by dependency and risk ; pilot wave ; cadence
+    - `business-case-and-tco.md`: TCO inputs ; right-size before costing ; Windows/SQL/Oracle licensing traps
+  - **discovery/**: 
+    - `discovery-methods.md`: Agent vs agentless ; flow analysis ; CMDB reconciliation ; interviews
+    - `dependency-mapping.md`: Hidden dependencies
+      - _flows_
+      - _DNS query logs_
+      - _hardcoded IPs_
+      - _batch jobs_
+      - _file shares_
+      - _license servers_
+    - `application-assessment.md`: Owners, SLAs, data classification, integrations, auth, versions, licensing, change windows
+    - **templates/**: 
+      - `server-inventory.csv`: Server inventory
+        - _columns: hostname, ip, os, os_version, cpu, ram_gb, storage_gb, environment, application, owner, criticality, dependencies, strategy_7r, wave, notes_
+      - `application-portfolio.csv`: Application portfolio
+        - _columns: application, owner, criticality, rpo, rto, users, data_classification, components, databases, integrations, auth, license_model, strategy_7r, target_service, wave, blockers_
+      - `wave-plan.csv`: Wave plan
+        - _columns: wave, move_group, application, servers, cutover_date, window, downtime_tolerance, rollback_deadline, status_
+  - **execution/**: 
+    - `rehost-block-replication.md`: How replication-based rehosting works (MGN, Azure Migrate) ; test launches ; agent and driver cleanup ; licensing conversion
+    - `vmware-exit.md`: Licensing drivers (verify) ; VMware-in-cloud vs native rehost ; conversion tooling
+    - `database-migration.md`: Homogeneous vs heterogeneous ; offline vs CDC ; validation by counts and checksums ; sequences ; cutover and rollback window
+    - `file-and-object-data.md`: DataSync, AzCopy, rclone, robocopy flags ; ACL preservation ; delta syncs ; offline devices
+    - `network-and-dns-cutover.md`: TTL timeline ; IP changes ; firewall rule translation ; hybrid DNS ; certificate moves
+    - `post-migration-validation.md`: Services, logs, monitoring agents, backup enrollment, EDR, time/DNS, licensing activation, performance vs baseline
+  - **runbooks/**: 
+    - `cutover-runbook-template.md`: Minute-by-minute cutover
+      - _go/no-go_
+      - _freeze_
+      - _final sync_
+      - _switch_
+      - _validate_
+      - _rollback decision point_
+      - _comms_
+    - `rollback-plan-template.md`: Triggers ; steps ; data reconciliation ; point of no return
+    - `pre-migration-checklist.md`: Landing zone, connectivity, access, backups, licensing, sign-off
+    - `hypercare-checklist.md`: First two weeks: monitoring, performance, cost, source decommission date
+    - `decommission-source.md`: Final backups ; retention ; license return ; CMDB updates
+- **architecture/**: Design references, reviews and decisions
+  - `well-architected.md`: AWS six pillars and Azure five pillars ; running reviews ; turning findings into backlog
+  - `review-checklist.md`: Cross-provider review by pillar: security, reliability, performance, cost, operations, sustainability
+  - **patterns/**: 
+    - `three-tier-web-app.md`: LB, autoscaled compute, managed DB, cache, CDN across AZs ; failure modes
+    - `serverless-api.md`: API gateway + functions + key-value store ; limits ; cold starts ; cost profile
+    - `event-driven.md`: Queues vs topics vs buses ; idempotency ; ordering ; DLQs ; choreography vs orchestration
+    - `hub-and-spoke.md`: Central egress, inspection and shared services ; TGW vs Virtual WAN/hub VNet
+    - `hybrid-connectivity.md`: VPN + DX/ExpressRoute combinations ; DNS and identity integration
+    - `static-site-cdn.md`: Object storage + CDN + TLS + WAF ; SPA routing ; invalidation strategy
+    - `multi-region-active-passive.md`: Replication options ; DNS failover ; realistic RTO ; testing
+    - `private-admin-access.md`: Session Manager, Azure Bastion, IAP, Instance Connect Endpoint vs jump hosts
+  - **decision-records/**: 
+    - `adr-template.md`: ADR template
+    - `0001-record-architecture-decisions.md`: Example ADR adopting ADRs for this repo's consumers
+  - `diagram-standards.md`: C4 levels ; trust boundaries and data flows ; diagrams as code ; icon sets
+- **finops/**: Cloud financial management principles. Provider specifics live in each cloud's cost folder.
+  - `framework.md`: FinOps phases (inform, optimize, operate) ; personas ; maturity
+  - `allocation.md`: Showback vs chargeback ; tag coverage KPIs ; splitting shared costs
+  - `commitments-strategy.md`: Coverage targets ; laddered purchases ; over-commitment risk
+  - `unit-economics.md`: Cost per customer or transaction ; tying spend to business metrics
+  - `anomaly-response.md`: Unexpected spend spike
+    - _find service/account/resource_
+    - _stop the bleed_
+    - _root cause_
+    - _guardrail_
+    - _suspect compromise if unexplained_
+  - `focus.md`: FOCUS spec for normalized multi-cloud billing (verify provider support)
+- **triage/**: Symptom-first entry points. Start here when something is broken and you do not know where yet.
+  - _each file is a decision tree routing into domain runbooks_
+  - _first five minutes are read-only_
+  - _capture evidence before changing anything_
+  - `app-down.md`: Users cannot reach the app
+    - _DNS, CDN/WAF, load balancer, targets, app, dependencies_
+    - _recent changes_
+  - `cannot-connect.md`: SSH/RDP/port unreachable
+    - _timeout vs refused vs auth failure branches_
+  - `slow-application.md`: Latency
+    - _client vs network vs LB vs app vs DB_
+    - _saturation vs errors_
+  - `access-denied.md`: Permission errors
+    - _which plane: cloud IAM, OS, application or database_
+  - `tls-error.md`: Certificate and TLS failures
+    - _expired, mismatch, chain, protocol_
+  - `dns-failure.md`: Names not resolving
+    - _which resolver_
+    - _public vs private_
+    - _recent changes_
+  - `disk-full.md`: Linux or Windows volume full
+    - _immediate relief vs root cause_
+  - `resource-exhaustion.md`: High CPU or memory on a host or container
+  - `database-trouble.md`: Slow, refusing connections or replication broken
+  - `hybrid-link-down.md`: VPN, Direct Connect or ExpressRoute connectivity lost
+  - `unexpected-bill.md`: Spend spike
+    - _anomaly tools_
+    - _top movers_
+    - _compromise suspicion_
+  - `security-incident.md`: Something looks malicious
+    - _preserve_
+    - _contain_
+    - _escalate_
+    - _IR playbooks_
+  - `failed-deployment.md`: A deploy broke something
+    - _roll back vs fix forward criteria_
+    - _pipeline logs_
+    - _plan review_
+  - `restore-needed.md`: Data loss, restore now
+    - _locate backups_
+    - _restore to a new target_
+    - _validate_
+    - _do not overwrite evidence_
