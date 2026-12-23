@@ -22,6 +22,7 @@ sudo chmod 600 "/home/$U/.ssh/authorized_keys"
 ```
 
 > The admin group is `sudo` on Debian and Ubuntu, `wheel` on RHEL-family. Never run `usermod -G` without `-a`: it removes every other group.
+> This account has no password yet, and sudo asks for one. Set it with `sudo passwd jdoe`.
 
 ### Check a user's groups, sudo rights and password state
 
@@ -42,6 +43,7 @@ sudo usermod --lock --expiredate 1 jdoe
 ```
 
 > Locking the password alone doesn't stop SSH keys. Expiring the account does.
+> It doesn't end a session that's already open. For that: `sudo loginctl terminate-user jdoe`.
 
 ### Unlock it
 
@@ -73,6 +75,8 @@ ssh-keygen -t ed25519 -C "you@example.com"
 ssh-copy-id jdoe@server.example.com
 ```
 
+> Set a passphrase when it asks. Without one, anyone who copies the file has your access.
+
 ### Find out why SSH refuses you
 
 🟩 **Read-only check** · Your machine · bash
@@ -96,11 +100,15 @@ sudo sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication|pubkeyauthenti
 🟧 **Change** · Linux host · bash
 
 ```bash
-echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf
 sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication) '
 ```
 
+Expect: `no` twice.
+
 > Keep your current session open and test a new login before you close it. The service is `sshd` on RHEL-family.
+> Still `yes`? Older releases don't read `sshd_config.d`. Put both lines at the top of `/etc/ssh/sshd_config` instead.
 
 ### Allow passwords again
 
@@ -110,6 +118,8 @@ sudo sshd -t && sudo systemctl reload ssh
 sudo rm /etc/ssh/sshd_config.d/10-keys-only.conf
 sudo sshd -t && sudo systemctl reload ssh
 ```
+
+> Only for as long as you need it. A server that takes passwords from the internet gets guessed at all day.
 
 ### Tunnel to a private database through a jump host
 

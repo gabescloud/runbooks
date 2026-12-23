@@ -58,6 +58,7 @@ terraform state show aws_instance.web
 🟧 **Change** · Your machine · bash
 
 ```bash
+umask 077
 terraform state pull > "state-$(date +%F-%H%M).json"
 ```
 
@@ -111,6 +112,8 @@ terraform plan -refresh-only
 terraform apply -replace=aws_instance.web
 ```
 
+> This deletes it and makes a new one. **On a database or a disk, that deletes the data.**
+
 ### Clear a stuck lock
 
 🟧 **Change** · Your machine · bash
@@ -126,10 +129,11 @@ terraform force-unlock LOCK_ID
 🟩 **Read-only check** · Your machine · bash
 
 ```bash
+umask 077
 TF_LOG=DEBUG terraform plan 2> debug.log
 ```
 
-> The log can contain secrets.
+> The log can contain secrets. Delete it when you're done.
 
 ### Destroy everything in this folder
 

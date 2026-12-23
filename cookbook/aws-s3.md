@@ -79,6 +79,7 @@ aws s3 presign s3://my-bucket/report.pdf --expires-in 3600
 ```
 
 > If you're using a role, the link dies when the role's session does, even if you asked for longer.
+> Anyone with the link can download the file until it expires. Keep the time short.
 
 ## Protect
 

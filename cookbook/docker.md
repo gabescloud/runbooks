@@ -76,6 +76,8 @@ docker cp my-app:/etc/nginx/nginx.conf ./nginx.conf
 docker rm -f my-app
 ```
 
+> Anything written inside the container and not on a volume is gone.
+
 ## Build
 
 ### Build, tag and push
@@ -97,13 +99,20 @@ aws ecr get-login-password --region us-east-1 | docker login --username AWS --pa
 
 ## Compose
 
-### Start, follow and stop a stack
+### Start and follow a stack
 
 🟧 **Change** · Docker host · bash
 
 ```bash
 docker compose up -d
 docker compose logs -f --tail 50
+```
+
+### Stop it and remove its containers
+
+🟥 **Rollback** · Docker host · bash
+
+```bash
 docker compose down
 ```
 

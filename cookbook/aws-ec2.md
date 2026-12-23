@@ -146,6 +146,8 @@ aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --htt
 aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --http-tokens optional
 ```
 
+> Only while you fix the app that needs it. With IMDSv1, one bug in a web app can hand the instance's credentials to a stranger.
+
 ### Run a command on many instances
 
 🟧 **Change** · AWS account · bash

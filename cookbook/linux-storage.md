@@ -83,18 +83,28 @@ sudo lvextend -r -l +100%FREE /dev/vg0/data
 
 ## Add a disk
 
-### Format and mount a new, empty disk
+### Is the new disk really empty
+
+🟩 **Read-only check** · Linux host · bash
+
+```bash
+lsblk -f
+sudo wipefs -n /dev/nvme1n1
+```
+
+Expect: No output from `wipefs`. If it lists a filesystem, stop: this disk isn't empty.
+
+### Format and mount it
 
 🟧 **Change** · Linux host · bash
 
 ```bash
-sudo wipefs -n /dev/nvme1n1
 sudo mkfs.ext4 /dev/nvme1n1
 sudo mkdir -p /data
 sudo mount /dev/nvme1n1 /data
 ```
 
-> **Formatting erases the disk.** The first line only reads. If it lists a filesystem, stop: this disk isn't empty.
+> **Formatting erases the disk.** Run the check above first, on the same disk name.
 
 ### Mount it at every boot
 

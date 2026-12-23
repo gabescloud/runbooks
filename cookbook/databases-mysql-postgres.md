@@ -32,16 +32,23 @@ SELECT pid, pg_blocking_pids(pid) AS blocked_by, left(query, 80) AS query
 FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;
 ```
 
-### Cancel a query, or end the session
+### Cancel a query
 
 🟧 **Change** · Database server · psql
 
 ```sql
 SELECT pg_cancel_backend(12345);
+```
+
+### End the whole session
+
+🟧 **Change** · Database server · psql
+
+```sql
 SELECT pg_terminate_backend(12345);
 ```
 
-> Try cancel first. Terminate drops the connection and rolls back its transaction.
+> Try cancel first. This drops the connection and rolls back its transaction.
 
 ### Biggest tables
 
@@ -72,8 +79,11 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO report;
 🟧 **Change** · Database server · bash
 
 ```bash
+umask 077
 pg_dump -h db.example.com -U admin -Fc -f app.dump app
 ```
+
+> The file holds everything in the database. `umask 077` makes it readable by you alone.
 
 ### Restore into a new database
 
@@ -112,12 +122,19 @@ SHOW FULL PROCESSLIST;
 SELECT waiting_pid, waiting_query, blocking_pid, blocking_query FROM sys.innodb_lock_waits;
 ```
 
-### Kill a query, or the whole connection
+### Kill a query
 
 🟧 **Change** · Database server · mysql
 
 ```sql
 KILL QUERY 12345;
+```
+
+### End the whole connection
+
+🟧 **Change** · Database server · mysql
+
+```sql
 KILL 12345;
 ```
 
@@ -135,11 +152,12 @@ FROM information_schema.tables ORDER BY data_length + index_length DESC LIMIT 10
 🟧 **Change** · Database server · mysql
 
 ```sql
-CREATE USER 'report'@'10.0.%' IDENTIFIED BY 'CHANGE_ME';
+CREATE USER 'report'@'10.0.%' IDENTIFIED BY RANDOM PASSWORD REQUIRE SSL;
 GRANT SELECT ON app.* TO 'report'@'10.0.%';
 SHOW GRANTS FOR 'report'@'10.0.%';
 ```
 
+> MySQL makes the password and shows it once. Needs MySQL 8.0.18 or newer.
 > In MySQL the host is part of the user. `'report'@'localhost'` is a different account.
 
 ### Back up one database without locking it
@@ -147,10 +165,12 @@ SHOW GRANTS FOR 'report'@'10.0.%';
 🟧 **Change** · Database server · bash
 
 ```bash
+umask 077
 mysqldump -h db.example.com -u admin -p --single-transaction --routines --triggers app > app.sql
 ```
 
 > `--single-transaction` is only consistent for InnoDB tables.
+> The file holds everything in the database. `umask 077` makes it readable by you alone.
 
 ### Restore into a new database
 
@@ -163,4 +183,4 @@ mysql -h db.example.com -u admin -p app_restore < app.sql
 
 ---
 
-_Status: draft, 2026-12-22. PostgreSQL recipes run on version 16. MySQL recipes not run._
+_Status: draft, 2026-12-22. PostgreSQL recipes run on version 16. On MySQL 8.0, only the read-only user recipe was run._

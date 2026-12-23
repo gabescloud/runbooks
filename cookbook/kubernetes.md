@@ -151,6 +151,8 @@ kubectl scale deployment/my-app --replicas=3
 kubectl drain my-node --ignore-daemonsets --delete-emptydir-data
 ```
 
+> `--delete-emptydir-data` deletes what those pods kept in temporary volumes.
+
 ### Put it back
 
 🟥 **Rollback** · Cluster · bash
@@ -174,6 +176,8 @@ kubectl auth can-i delete pods -n my-app
 ```bash
 kubectl get secret my-secret -o jsonpath='{.data.password}' | base64 -d
 ```
+
+> It prints the secret on your screen. Don't run it while sharing.
 
 ---
 

@@ -38,8 +38,10 @@ aws ec2 describe-security-group-rules --filters Name=group-id,Values=sg-01234567
 🟩 **Read-only check** · AWS account · bash
 
 ```bash
-aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query 'SecurityGroups[].[GroupId,GroupName]' --output table
+aws ec2 describe-security-groups --query "SecurityGroups[?IpPermissions[?IpRanges[?ends_with(CidrIp, '/0')] || Ipv6Ranges[?ends_with(CidrIpv6, '/0')]]].[GroupId,GroupName]" --output table
 ```
+
+> It covers IPv4 and IPv6. 80 and 443 on a load balancer are normal. SSH, RDP or a database port here is a problem to fix today.
 
 ### What's using a security group
 

@@ -24,6 +24,8 @@ New-LocalUser -Name 'svc-ops' -Password $pw -FullName 'Ops account'
 Add-LocalGroupMember -Group 'Administrators' -Member 'svc-ops'
 ```
 
+> Never use the same password on two machines: one stolen password then opens both. Windows LAPS sets a different one on each.
+
 ### Remove it
 
 🟥 **Rollback** · Domain-joined host · PowerShell (Admin)
@@ -97,6 +99,8 @@ Get-WinEvent -ComputerName $pdc -FilterHashtable @{LogName='Security'; Id=4740} 
 ```powershell
 Disable-ADAccount -Identity jdoe
 ```
+
+> Open sessions carry on for a while. Sign them out of the cloud too, and end any VPN or remote sessions.
 
 ### Enable them again
 

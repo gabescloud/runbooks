@@ -246,6 +246,7 @@ Enable-NetFirewallRule -DisplayGroup 'Remote Desktop'
 ```
 
 > Never open 3389 to the internet. Use a VPN or a gateway.
+> Leave Network Level Authentication on, so people sign in before they get a session.
 
 ### 4. Turn it off again
 
@@ -256,16 +257,23 @@ Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 
 Disable-NetFirewallRule -DisplayGroup 'Remote Desktop'
 ```
 
-### 5. Free a stuck session
+### 5. Who has a session open
+
+🟩 **Read-only check** · Windows host · PowerShell (Admin)
+
+```powershell
+quser
+```
+
+### 6. Free a stuck session
 
 🟧 **Change** · Windows host · PowerShell (Admin)
 
 ```powershell
-quser
-logoff 2
+logoff (Read-Host 'ID from quser')
 ```
 
-> Use the ID from `quser`. Unsaved work in that session is lost.
+> Unsaved work in that session is lost.
 
 ## Can't sign in, or keeps being asked to
 
