@@ -82,6 +82,8 @@ New-NetIPAddress -InterfaceAlias $if -IPAddress 10.0.1.20 -PrefixLength 24 -Defa
 Set-DnsClientServerAddress -InterfaceAlias $if -ServerAddresses 10.0.0.10,10.0.0.11
 ```
 
+> Over a remote session, a wrong address cuts you off. Have console access first.
+
 ### Go back to DHCP
 
 🟥 **Rollback** · Windows host · PowerShell (Admin)
@@ -93,6 +95,8 @@ Remove-NetRoute -InterfaceAlias $if -DestinationPrefix 0.0.0.0/0 -Confirm:$false
 Set-NetIPInterface -InterfaceAlias $if -Dhcp Enabled
 Set-DnsClientServerAddress -InterfaceAlias $if -ResetServerAddresses
 ```
+
+> This drops the connection for a moment, so don't run it over a remote session.
 
 ### Add a permanent route
 

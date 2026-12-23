@@ -41,12 +41,19 @@ Start-Service bits, wuauserv
 
 > This clears the update history shown in Settings. Delete the `.old` folder once updates work.
 
-### Reboot on a schedule, or cancel it
+### Reboot on a schedule
 
 🟧 **Change** · Windows host · PowerShell (Admin)
 
 ```powershell
 shutdown /r /t 600 /c "Patching: reboot in 10 minutes"
+```
+
+### Cancel that reboot
+
+🟥 **Rollback** · Windows host · PowerShell (Admin)
+
+```powershell
 shutdown /a
 ```
 
@@ -68,7 +75,7 @@ Test-WSMan -ComputerName server01
 Enable-PSRemoting -Force
 ```
 
-> It's already on for Windows Server. It listens on 5985 (HTTP) and 5986 (HTTPS).
+> It's already on for Windows Server. It listens on 5985, and Windows encrypts the traffic inside a domain. 5986 (HTTPS) needs a certificate first. Never open either one to the internet.
 
 ### Open a session on one machine
 

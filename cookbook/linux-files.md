@@ -116,6 +116,7 @@ rsync -avh --delete /data/ /backup/data/
 ```
 
 > The trailing slash on the source means "the contents of". Without it you get `/backup/data/data`. `--delete` removes files that aren't in the source.
+> Check that the source is mounted first. Syncing an empty folder with `--delete` empties the backup.
 
 ### Pack and unpack a tarball
 
@@ -144,11 +145,12 @@ Expect: `-rw-r--r-- 644 root:root /etc/passwd`
 🟧 **Change** · Linux host · bash
 
 ```bash
-sudo chown -R www-data:www-data /var/www/site
+sudo chown -R root:www-data /var/www/site
 sudo find /var/www/site -type d -exec chmod 755 {} +
 sudo find /var/www/site -type f -exec chmod 644 {} +
 ```
 
+> The web server can read the site and can't change it, so a hacked page can't rewrite your code. Give it write access only where the app needs it, such as an uploads folder: `sudo chown -R www-data /var/www/site/uploads`.
 > `www-data` is the Debian and Ubuntu name. RHEL-family uses `nginx` or `apache`. Never use `chmod -R 777`.
 
 ---

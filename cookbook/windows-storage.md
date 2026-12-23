@@ -48,13 +48,22 @@ Get-Volume -DriveLetter C
 
 > If `SizeMax` hasn't changed, a recovery partition is sitting between C: and the free space.
 
-### Bring a new, empty disk online
+### Find a new, empty disk
+
+🟩 **Read-only check** · Windows host · PowerShell (Admin)
+
+```powershell
+Get-Disk | Where-Object PartitionStyle -eq 'RAW' | Select-Object Number, FriendlyName, SerialNumber, Size
+```
+
+> `RAW` can also mean a damaged disk that still holds data. Match the size and serial number to the disk you added.
+
+### Format it and bring it online
 
 🟧 **Change** · Windows host · PowerShell (Admin)
 
 ```powershell
-Get-Disk | Where-Object PartitionStyle -eq 'RAW'
-$n = 1   # EDIT: the disk number from the line above
+$n = 1   # EDIT: the disk number from the check above
 Initialize-Disk -Number $n -PartitionStyle GPT
 New-Partition -DiskNumber $n -UseMaximumSize -AssignDriveLetter | Format-Volume -FileSystem NTFS -NewFileSystemLabel 'Data'
 ```

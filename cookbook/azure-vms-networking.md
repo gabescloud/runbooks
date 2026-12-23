@@ -14,13 +14,20 @@ Find it, get into it, and work out what's blocking it.
 az vm list --show-details --query '[].{name:name, rg:resourceGroup, state:powerState, private:privateIps, public:publicIps, size:hardwareProfile.vmSize}' --output table
 ```
 
-### Start, restart and stop
+### Start or restart
 
 🟧 **Change** · Azure subscription · bash
 
 ```bash
 az vm start --resource-group my-rg --name my-vm
 az vm restart --resource-group my-rg --name my-vm
+```
+
+### Stop, and stop paying for it
+
+🟧 **Change** · Azure subscription · bash
+
+```bash
 az vm deallocate --resource-group my-rg --name my-vm
 ```
 

@@ -223,13 +223,15 @@ Get-Service TermService</code></pre></div>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Set-ItemProperty &#x27;HKLM:\System\CurrentControlSet\Control\Terminal Server&#x27; -Name fDenyTSConnections -Value 0
 Enable-NetFirewallRule -DisplayGroup &#x27;Remote Desktop&#x27;</code></pre></div>
 <p class="note">Never open 3389 to the internet. Use a VPN or a gateway.</p>
+<p class="note">Leave Network Level Authentication on, so people sign in before they get a session.</p>
 <h3>4. Turn it off again</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Set-ItemProperty &#x27;HKLM:\System\CurrentControlSet\Control\Terminal Server&#x27; -Name fDenyTSConnections -Value 1
 Disable-NetFirewallRule -DisplayGroup &#x27;Remote Desktop&#x27;</code></pre></div>
-<h3>5. Free a stuck session</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>quser
-logoff 2</code></pre></div>
-<p class="note">Use the ID from <code>quser</code>. Unsaved work in that session is lost.</p>
+<h3>5. Who has a session open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>quser</code></pre></div>
+<h3>6. Free a stuck session</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>logoff (Read-Host &#x27;ID from quser&#x27;)</code></pre></div>
+<p class="note">Unsaved work in that session is lost.</p>
 <h2>Can't sign in, or keeps being asked to</h2>
 <h3>1. How is this PC joined, and is its sign-in healthy</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dsregcmd /status</code></pre></div>
@@ -282,6 +284,7 @@ diff app.conf.bak app.conf</code></pre></div>
 <h3>Sync two folders</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>rsync -avh --delete /data/ /backup/data/</code></pre></div>
 <p class="note">The trailing slash on the source means "the contents of". Without it you get <code>/backup/data/data</code>. <code>--delete</code> removes files that aren't in the source.</p>
+<p class="note">Check that the source is mounted first. Syncing an empty folder with <code>--delete</code> empties the backup.</p>
 <h3>Pack and unpack a tarball</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>tar -czf backup.tar.gz -C /etc nginx
 tar -tzf backup.tar.gz | head
@@ -291,9 +294,10 @@ mkdir -p /tmp/restore &amp;&amp; tar -xzf backup.tar.gz -C /tmp/restore</code></
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>stat -c &#x27;%A %a %U:%G %n&#x27; /etc/passwd</code></pre></div>
 <p>Expect: <code>-rw-r--r-- 644 root:root /etc/passwd</code></p>
 <h3>Fix ownership and modes on a web folder</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo chown -R www-data:www-data /var/www/site
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo chown -R root:www-data /var/www/site
 sudo find /var/www/site -type d -exec chmod 755 {} +
 sudo find /var/www/site -type f -exec chmod 644 {} +</code></pre></div>
+<p class="note">The web server can read the site and can't change it, so a hacked page can't rewrite your code. Give it write access only where the app needs it, such as an uploads folder: <code>sudo chown -R www-data /var/www/site/uploads</code>.</p>
 <p class="note"><code>www-data</code> is the Debian and Ubuntu name. RHEL-family uses <code>nginx</code> or <code>apache</code>. Never use <code>chmod -R 777</code>.</p>
 <p class="note">Status: draft, 2026-12-22. Syntax-checked; most recipes run on Ubuntu 24.04. The dnf, disk-resizing and boot recipes were not run.</p>
 <h1 class="page" id="linux-services">Linux: services, processes and logs</h1>
@@ -382,12 +386,15 @@ df -h /</code></pre></div>
 sudo lvextend -r -l +100%FREE /dev/vg0/data</code></pre></div>
 <p class="note"><code>-r</code> grows the filesystem too. Shrinking isn't the reverse of this, and XFS can't shrink at all.</p>
 <h2>Add a disk</h2>
-<h3>Format and mount a new, empty disk</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo wipefs -n /dev/nvme1n1
-sudo mkfs.ext4 /dev/nvme1n1
+<h3>Is the new disk really empty</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>lsblk -f
+sudo wipefs -n /dev/nvme1n1</code></pre></div>
+<p>Expect: No output from <code>wipefs</code>. If it lists a filesystem, stop: this disk isn't empty.</p>
+<h3>Format and mount it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo mkfs.ext4 /dev/nvme1n1
 sudo mkdir -p /data
 sudo mount /dev/nvme1n1 /data</code></pre></div>
-<p class="note"><strong>Formatting erases the disk.</strong> The first line only reads. If it lists a filesystem, stop: this disk isn't empty.</p>
+<p class="note"><strong>Formatting erases the disk.</strong> Run the check above first, on the same disk name.</p>
 <h3>Mount it at every boot</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>UUID=$(sudo blkid -s UUID -o value /dev/nvme1n1)
 echo &quot;UUID=$UUID /data ext4 defaults,nofail 0 2&quot; | sudo tee -a /etc/fstab
@@ -408,6 +415,7 @@ echo &quot;$PUBKEY&quot; | sudo tee &quot;/home/$U/.ssh/authorized_keys&quot; &g
 sudo chown &quot;$U:$U&quot; &quot;/home/$U/.ssh/authorized_keys&quot;
 sudo chmod 600 &quot;/home/$U/.ssh/authorized_keys&quot;</code></pre></div>
 <p class="note">The admin group is <code>sudo</code> on Debian and Ubuntu, <code>wheel</code> on RHEL-family. Never run <code>usermod -G</code> without <code>-a</code>: it removes every other group.</p>
+<p class="note">This account has no password yet, and sudo asks for one. Set it with <code>sudo passwd jdoe</code>.</p>
 <h3>Check a user's groups, sudo rights and password state</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>id jdoe
 sudo -l -U jdoe
@@ -415,6 +423,7 @@ sudo chage -l jdoe</code></pre></div>
 <h3>Lock an account</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo usermod --lock --expiredate 1 jdoe</code></pre></div>
 <p class="note">Locking the password alone doesn't stop SSH keys. Expiring the account does.</p>
+<p class="note">It doesn't end a session that's already open. For that: <code>sudo loginctl terminate-user jdoe</code>.</p>
 <h3>Unlock it</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo usermod --unlock --expiredate &#x27;&#x27; jdoe</code></pre></div>
 <p class="note">For an account that only uses keys, <code>usermod</code> warns that it has no password. The expiry is still cleared, so SSH works again.</p>
@@ -425,18 +434,23 @@ last -n 20</code></pre></div>
 <h3>Make a key and copy it to a server</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh-keygen -t ed25519 -C &quot;you@example.com&quot;
 ssh-copy-id jdoe@server.example.com</code></pre></div>
+<p class="note">Set a passphrase when it asks. Without one, anyone who copies the file has your access.</p>
 <h3>Find out why SSH refuses you</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -vv jdoe@server.example.com</code></pre></div>
 <p class="note">"Connection timed out" is a network or firewall problem. "Connection refused" means nothing is listening. "Permission denied (publickey)" is the wrong user, the wrong key, or bad permissions on <code>~/.ssh</code>.</p>
 <h3>See the settings sshd really uses</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo sshd -T | grep -Ei &#x27;^(permitrootlogin|passwordauthentication|pubkeyauthentication|port) &#x27;</code></pre></div>
 <h3>Allow keys only</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>echo &#x27;PasswordAuthentication no&#x27; | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf
-sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre></div>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>printf &#x27;PasswordAuthentication no\nKbdInteractiveAuthentication no\n&#x27; | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh
+sudo sshd -T | grep -Ei &#x27;^(passwordauthentication|kbdinteractiveauthentication) &#x27;</code></pre></div>
+<p>Expect: <code>no</code> twice.</p>
 <p class="note">Keep your current session open and test a new login before you close it. The service is <code>sshd</code> on RHEL-family.</p>
+<p class="note">Still <code>yes</code>? Older releases don't read <code>sshd_config.d</code>. Put both lines at the top of <code>/etc/ssh/sshd_config</code> instead.</p>
 <h3>Allow passwords again</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo rm /etc/ssh/sshd_config.d/10-keys-only.conf
 sudo sshd -t &amp;&amp; sudo systemctl reload ssh</code></pre></div>
+<p class="note">Only for as long as you need it. A server that takes passwords from the internet gets guessed at all day.</p>
 <h3>Tunnel to a private database through a jump host</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -N -L 5432:db.internal.example.com:5432 jdoe@bastion.example.com</code></pre></div>
 <p class="note">While it runs, connect to <code>localhost:5432</code>.</p>
@@ -646,12 +660,14 @@ ipconfig /renew</code></pre></div>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$if = &#x27;Ethernet&#x27;   # EDIT
 New-NetIPAddress -InterfaceAlias $if -IPAddress 10.0.1.20 -PrefixLength 24 -DefaultGateway 10.0.1.1
 Set-DnsClientServerAddress -InterfaceAlias $if -ServerAddresses 10.0.0.10,10.0.0.11</code></pre></div>
+<p class="note">Over a remote session, a wrong address cuts you off. Have console access first.</p>
 <h3>Go back to DHCP</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>$if = &#x27;Ethernet&#x27;   # EDIT
 Remove-NetIPAddress -InterfaceAlias $if -AddressFamily IPv4 -Confirm:$false
 Remove-NetRoute -InterfaceAlias $if -DestinationPrefix 0.0.0.0/0 -Confirm:$false
 Set-NetIPInterface -InterfaceAlias $if -Dhcp Enabled
 Set-DnsClientServerAddress -InterfaceAlias $if -ResetServerAddresses</code></pre></div>
+<p class="note">This drops the connection for a moment, so don't run it over a remote session.</p>
 <h3>Add a permanent route</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>New-NetRoute -DestinationPrefix 10.20.0.0/16 -InterfaceAlias &#x27;Ethernet&#x27; -NextHop 10.0.1.254</code></pre></div>
 <h2>Firewall</h2>
@@ -688,9 +704,11 @@ $max = (Get-PartitionSupportedSize -DriveLetter C).SizeMax
 Resize-Partition -DriveLetter C -Size $max
 Get-Volume -DriveLetter C</code></pre></div>
 <p class="note">If <code>SizeMax</code> hasn't changed, a recovery partition is sitting between C: and the free space.</p>
-<h3>Bring a new, empty disk online</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Disk | Where-Object PartitionStyle -eq &#x27;RAW&#x27;
-$n = 1   # EDIT: the disk number from the line above
+<h3>Find a new, empty disk</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Disk | Where-Object PartitionStyle -eq &#x27;RAW&#x27; | Select-Object Number, FriendlyName, SerialNumber, Size</code></pre></div>
+<p class="note"><code>RAW</code> can also mean a damaged disk that still holds data. Match the size and serial number to the disk you added.</p>
+<h3>Format it and bring it online</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$n = 1   # EDIT: the disk number from the check above
 Initialize-Disk -Number $n -PartitionStyle GPT
 New-Partition -DiskNumber $n -UseMaximumSize -AssignDriveLetter | Format-Volume -FileSystem NTFS -NewFileSystemLabel &#x27;Data&#x27;</code></pre></div>
 <p class="note"><strong>Formatting erases the disk.</strong> Check the number twice.</p>
@@ -726,6 +744,7 @@ icacls D:\Data /grant &quot;CORP\Finance:(OI)(CI)M&quot;</code></pre></div>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>$pw = Read-Host -AsSecureString &#x27;Password&#x27;
 New-LocalUser -Name &#x27;svc-ops&#x27; -Password $pw -FullName &#x27;Ops account&#x27;
 Add-LocalGroupMember -Group &#x27;Administrators&#x27; -Member &#x27;svc-ops&#x27;</code></pre></div>
+<p class="note">Never use the same password on two machines: one stolen password then opens both. Windows LAPS sets a different one on each.</p>
 <h3>Remove it</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Remove-LocalUser -Name &#x27;svc-ops&#x27;</code></pre></div>
 <h2>Find users</h2>
@@ -749,6 +768,7 @@ Set-ADUser -Identity jdoe -ChangePasswordAtLogon $true</code></pre></div>
 Get-WinEvent -ComputerName $pdc -FilterHashtable @{LogName=&#x27;Security&#x27;; Id=4740} -MaxEvents 20 | Select-Object TimeCreated, @{n=&#x27;User&#x27;;e={$_.Properties[0].Value}}, @{n=&#x27;Source&#x27;;e={$_.Properties[1].Value}}</code></pre></div>
 <h3>Disable a leaver</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Disable-ADAccount -Identity jdoe</code></pre></div>
+<p class="note">Open sessions carry on for a while. Sign them out of the cloud too, and end any VPN or remote sessions.</p>
 <h3>Enable them again</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Domain-joined host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enable-ADAccount -Identity jdoe</code></pre></div>
 <h2>Domain health</h2>
@@ -786,15 +806,16 @@ Test-Path &#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Au
 Rename-Item C:\Windows\SoftwareDistribution SoftwareDistribution.old
 Start-Service bits, wuauserv</code></pre></div>
 <p class="note">This clears the update history shown in Settings. Delete the <code>.old</code> folder once updates work.</p>
-<h3>Reboot on a schedule, or cancel it</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>shutdown /r /t 600 /c &quot;Patching: reboot in 10 minutes&quot;
-shutdown /a</code></pre></div>
+<h3>Reboot on a schedule</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>shutdown /r /t 600 /c &quot;Patching: reboot in 10 minutes&quot;</code></pre></div>
+<h3>Cancel that reboot</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>shutdown /a</code></pre></div>
 <h2>Remote</h2>
 <h3>Can I reach it with PowerShell remoting</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-WSMan -ComputerName server01</code></pre></div>
 <h3>Turn remoting on</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enable-PSRemoting -Force</code></pre></div>
-<p class="note">It's already on for Windows Server. It listens on 5985 (HTTP) and 5986 (HTTPS).</p>
+<p class="note">It's already on for Windows Server. It listens on 5985, and Windows encrypts the traffic inside a domain. 5986 (HTTPS) needs a certificate first. Never open either one to the internet.</p>
 <h3>Open a session on one machine</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Enter-PSSession -ComputerName server01 -Credential (Get-Credential)</code></pre></div>
 <h3>Run a command on many machines</h3>
@@ -945,6 +966,7 @@ aws ec2 describe-volumes-modifications --volume-ids &quot;$VOL&quot; --query &#x
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --http-tokens required --http-endpoint enabled</code></pre></div>
 <h3>Allow IMDSv1 again</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 --http-tokens optional</code></pre></div>
+<p class="note">Only while you fix the app that needs it. With IMDSv1, one bug in a web app can hand the instance's credentials to a stranger.</p>
 <h3>Run a command on many instances</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CMD=$(aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:Environment,Values=dev --parameters &#x27;commands=[&quot;uptime&quot;]&#x27; --query Command.CommandId --output text)
 aws ssm list-command-invocations --command-id &quot;$CMD&quot; --details --query &#x27;CommandInvocations[].[InstanceId,Status,CommandPlugins[0].Output]&#x27; --output text</code></pre></div>
@@ -979,6 +1001,7 @@ aws s3 cp s3://my-bucket/path/file.txt .</code></pre></div>
 <h3>Make a temporary download link</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3 presign s3://my-bucket/report.pdf --expires-in 3600</code></pre></div>
 <p class="note">If you're using a role, the link dies when the role's session does, even if you asked for longer.</p>
+<p class="note">Anyone with the link can download the file until it expires. Keep the time short.</p>
 <h2>Protect</h2>
 <h3>Block all public access</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws s3api put-public-access-block --bucket my-bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true</code></pre></div>
@@ -1048,7 +1071,8 @@ aws ec2 describe-subnets --filters Name=vpc-id,Values=vpc-0123456789abcdef0 --qu
 <h3>Security group rules</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-security-group-rules --filters Name=group-id,Values=sg-0123456789abcdef0 --query &#x27;SecurityGroupRules[].[IsEgress,IpProtocol,FromPort,ToPort,CidrIpv4,ReferencedGroupInfo.GroupId]&#x27; --output table</code></pre></div>
 <h3>Security groups open to the internet</h3>
-<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query &#x27;SecurityGroups[].[GroupId,GroupName]&#x27; --output table</code></pre></div>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-security-groups --query &quot;SecurityGroups[?IpPermissions[?IpRanges[?ends_with(CidrIp, &#x27;/0&#x27;)] || Ipv6Ranges[?ends_with(CidrIpv6, &#x27;/0&#x27;)]]].[GroupId,GroupName]&quot; --output table</code></pre></div>
+<p class="note">It covers IPv4 and IPv6. 80 and 443 on a load balancer are normal. SSH, RDP or a database port here is a problem to fix today.</p>
 <h3>What's using a security group</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">AWS account</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ec2 describe-network-interfaces --filters Name=group-id,Values=sg-0123456789abcdef0 --query &#x27;NetworkInterfaces[].[NetworkInterfaceId,InterfaceType,Description]&#x27; --output table</code></pre></div>
 <h2>Change</h2>
@@ -1153,10 +1177,11 @@ az storage blob download --account-name mystorageacct --container-name data --na
 <h2>VMs</h2>
 <h3>VMs with power state and addresses</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm list --show-details --query &#x27;[].{name:name, rg:resourceGroup, state:powerState, private:privateIps, public:publicIps, size:hardwareProfile.vmSize}&#x27; --output table</code></pre></div>
-<h3>Start, restart and stop</h3>
+<h3>Start or restart</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm start --resource-group my-rg --name my-vm
-az vm restart --resource-group my-rg --name my-vm
-az vm deallocate --resource-group my-rg --name my-vm</code></pre></div>
+az vm restart --resource-group my-rg --name my-vm</code></pre></div>
+<h3>Stop, and stop paying for it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm deallocate --resource-group my-rg --name my-vm</code></pre></div>
 <p class="note">Use <code>deallocate</code>, not <code>stop</code>. A stopped VM that isn't deallocated is still billed.</p>
 <h3>Run a command inside a VM you can't log in to</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>az vm run-command invoke --resource-group my-rg --name my-vm --command-id RunShellScript --scripts &#x27;uptime&#x27; &#x27;df -h&#x27;</code></pre></div>
@@ -1361,6 +1386,7 @@ docker inspect my-app --format &#x27;{{json .Mounts}}&#x27;</code></pre></div>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker cp my-app:/etc/nginx/nginx.conf ./nginx.conf</code></pre></div>
 <h3>Remove it</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker rm -f my-app</code></pre></div>
+<p class="note">Anything written inside the container and not on a volume is gone.</p>
 <h2>Build</h2>
 <h3>Build, tag and push</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker build -t registry.example.com/my-app:1.0.0 .
@@ -1368,10 +1394,11 @@ docker push registry.example.com/my-app:1.0.0</code></pre></div>
 <h3>Log in to Amazon ECR</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 111122223333.dkr.ecr.us-east-1.amazonaws.com</code></pre></div>
 <h2>Compose</h2>
-<h3>Start, follow and stop a stack</h3>
+<h3>Start and follow a stack</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker compose up -d
-docker compose logs -f --tail 50
-docker compose down</code></pre></div>
+docker compose logs -f --tail 50</code></pre></div>
+<h3>Stop it and remove its containers</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>docker compose down</code></pre></div>
 <p class="note"><code>docker compose down -v</code> also deletes the volumes, <strong>and the data in them</strong>.</p>
 <h2>Clean up</h2>
 <h3>What's using the space</h3>
@@ -1431,12 +1458,14 @@ kubectl rollout status deployment/my-app</code></pre></div>
 kubectl scale deployment/my-app --replicas=3</code></pre></div>
 <h3>Empty a node for maintenance</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl drain my-node --ignore-daemonsets --delete-emptydir-data</code></pre></div>
+<p class="note"><code>--delete-emptydir-data</code> deletes what those pods kept in temporary volumes.</p>
 <h3>Put it back</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl uncordon my-node</code></pre></div>
 <h3>Can I do that</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl auth can-i delete pods -n my-app</code></pre></div>
 <h3>Read a secret</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Cluster</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>kubectl get secret my-secret -o jsonpath=&#x27;{.data.password}&#x27; | base64 -d</code></pre></div>
+<p class="note">It prints the secret on your screen. Don't run it while sharing.</p>
 <p class="note">Status: draft, 2026-12-22. Options accepted by kubectl 1.31. Not run against a cluster.</p>
 <h1 class="page" id="git">Git</h1>
 <p>Including how to get out of trouble.</p>
@@ -1503,7 +1532,8 @@ terraform plan -out tfplan</code></pre></div>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state list
 terraform state show aws_instance.web</code></pre></div>
 <h3>Back up the state before touching it</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state pull &gt; &quot;state-$(date +%F-%H%M).json&quot;</code></pre></div>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>umask 077
+terraform state pull &gt; &quot;state-$(date +%F-%H%M).json&quot;</code></pre></div>
 <p class="note">State holds secrets in plain text. Don't commit this file.</p>
 <h3>Rename something without destroying it</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform state mv aws_instance.web aws_instance.frontend
@@ -1520,12 +1550,14 @@ terraform plan</code></pre></div>
 <div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform plan -refresh-only</code></pre></div>
 <h3>Rebuild one broken resource</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform apply -replace=aws_instance.web</code></pre></div>
+<p class="note">This deletes it and makes a new one. <strong>On a database or a disk, that deletes the data.</strong></p>
 <h3>Clear a stuck lock</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform force-unlock LOCK_ID</code></pre></div>
 <p class="note">First make sure that nobody else is running an apply. The lock ID is in the error message.</p>
 <h3>Get debug output</h3>
-<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>TF_LOG=DEBUG terraform plan 2&gt; debug.log</code></pre></div>
-<p class="note">The log can contain secrets.</p>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>umask 077
+TF_LOG=DEBUG terraform plan 2&gt; debug.log</code></pre></div>
+<p class="note">The log can contain secrets. Delete it when you're done.</p>
 <h3>Destroy everything in this folder</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>terraform plan -destroy
 terraform destroy</code></pre></div>
@@ -1542,10 +1574,11 @@ FROM pg_stat_activity WHERE state &lt;&gt; &#x27;idle&#x27; ORDER BY runtime DES
 <h3>Who's blocking whom</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pid, pg_blocking_pids(pid) AS blocked_by, left(query, 80) AS query
 FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) &gt; 0;</code></pre></div>
-<h3>Cancel a query, or end the session</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pg_cancel_backend(12345);
-SELECT pg_terminate_backend(12345);</code></pre></div>
-<p class="note">Try cancel first. Terminate drops the connection and rolls back its transaction.</p>
+<h3>Cancel a query</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pg_cancel_backend(12345);</code></pre></div>
+<h3>End the whole session</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT pg_terminate_backend(12345);</code></pre></div>
+<p class="note">Try cancel first. This drops the connection and rolls back its transaction.</p>
 <h3>Biggest tables</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT relname, pg_size_pretty(pg_total_relation_size(relid)) AS size
 FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 10;</code></pre></div>
@@ -1558,7 +1591,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO report;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO report;</code></pre></div>
 <p class="note">The last line covers future tables, but only those created by the role that runs it.</p>
 <h3>Back up one database</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>pg_dump -h db.example.com -U admin -Fc -f app.dump app</code></pre></div>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>umask 077
+pg_dump -h db.example.com -U admin -Fc -f app.dump app</code></pre></div>
+<p class="note">The file holds everything in the database. <code>umask 077</code> makes it readable by you alone.</p>
 <h3>Restore into a new database</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>createdb -h db.example.com -U admin app_restore
 pg_restore -h db.example.com -U admin -d app_restore --no-owner app.dump</code></pre></div>
@@ -1570,24 +1605,28 @@ pg_restore -h db.example.com -U admin -d app_restore --no-owner app.dump</code><
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SHOW FULL PROCESSLIST;</code></pre></div>
 <h3>Who's blocking whom</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT waiting_pid, waiting_query, blocking_pid, blocking_query FROM sys.innodb_lock_waits;</code></pre></div>
-<h3>Kill a query, or the whole connection</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>KILL QUERY 12345;
-KILL 12345;</code></pre></div>
+<h3>Kill a query</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>KILL QUERY 12345;</code></pre></div>
+<h3>End the whole connection</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>KILL 12345;</code></pre></div>
 <h3>Biggest tables</h3>
 <div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT table_schema, table_name, ROUND((data_length + index_length)/1024/1024) AS mb
 FROM information_schema.tables ORDER BY data_length + index_length DESC LIMIT 10;</code></pre></div>
 <h3>Create a read-only user</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CREATE USER &#x27;report&#x27;@&#x27;10.0.%&#x27; IDENTIFIED BY &#x27;CHANGE_ME&#x27;;
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">mysql</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>CREATE USER &#x27;report&#x27;@&#x27;10.0.%&#x27; IDENTIFIED BY RANDOM PASSWORD REQUIRE SSL;
 GRANT SELECT ON app.* TO &#x27;report&#x27;@&#x27;10.0.%&#x27;;
 SHOW GRANTS FOR &#x27;report&#x27;@&#x27;10.0.%&#x27;;</code></pre></div>
+<p class="note">MySQL makes the password and shows it once. Needs MySQL 8.0.18 or newer.</p>
 <p class="note">In MySQL the host is part of the user. <code>&#x27;report&#x27;@&#x27;localhost&#x27;</code> is a different account.</p>
 <h3>Back up one database without locking it</h3>
-<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>mysqldump -h db.example.com -u admin -p --single-transaction --routines --triggers app &gt; app.sql</code></pre></div>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>umask 077
+mysqldump -h db.example.com -u admin -p --single-transaction --routines --triggers app &gt; app.sql</code></pre></div>
 <p class="note"><code>--single-transaction</code> is only consistent for InnoDB tables.</p>
+<p class="note">The file holds everything in the database. <code>umask 077</code> makes it readable by you alone.</p>
 <h3>Restore into a new database</h3>
 <div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Database server</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>mysql -h db.example.com -u admin -p -e &#x27;CREATE DATABASE app_restore&#x27;
 mysql -h db.example.com -u admin -p app_restore &lt; app.sql</code></pre></div>
-<p class="note">Status: draft, 2026-12-22. PostgreSQL recipes run on version 16. MySQL recipes not run.</p>
+<p class="note">Status: draft, 2026-12-22. PostgreSQL recipes run on version 16. On MySQL 8.0, only the read-only user recipe was run.</p>
 <h1 class="page" id="databases-sql-server">SQL Server</h1>
 <p>Run these in SSMS or <code>sqlcmd</code>.</p>
 <h2>Look</h2>
