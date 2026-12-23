@@ -22,7 +22,232 @@ nav{columns:2;column-gap:32px}nav a{display:block;padding:3px 0}@media(max-width
 .cmd.rollback{border-left-color:var(--rollback)}.cmd.rollback .chip:last-child{color:var(--rollback)}
 .cmd.test{border-left-color:var(--test)}.cmd.test .chip:last-child{color:var(--test)}
 .cmd.setup{border-left-color:var(--setup)}.cmd.setup .chip:last-child{color:var(--setup)}
-</style></head><body><main><p class="legend"><span><i style="background:var(--check)"></i>Read-only check</span><span><i style="background:var(--change)"></i>Change</span><span><i style="background:var(--rollback)"></i>Rollback</span><span><i style="background:var(--test)"></i>Test</span><span><i style="background:var(--setup)"></i>Setup</span></p><h1>IT cookbook</h1><p>Find the task, copy the command. Press Ctrl+F (Cmd+F on a Mac) to search every page. Names, IDs and addresses are examples: swap in your own.</p><nav><a href="#linux-files">Linux: files, text and search</a><a href="#linux-services">Linux: services, processes and logs</a><a href="#linux-storage">Linux: disks and storage</a><a href="#linux-access">Linux: users, SSH and sudo</a><a href="#linux-packages">Linux: packages and patching</a><a href="#network-troubleshooting">Network troubleshooting</a><a href="#tls-certificates">TLS and certificates</a><a href="#windows-system">Windows: services, processes and event logs</a><a href="#windows-networking">Windows: networking and firewall</a><a href="#windows-storage">Windows: disks, shares and permissions</a><a href="#windows-users-ad">Windows: local users and Active Directory</a><a href="#windows-patching">Windows: patching and remote admin</a><a href="#aws-cli">AWS: CLI basics</a><a href="#aws-ec2">AWS: EC2</a><a href="#aws-s3">AWS: S3</a><a href="#aws-iam">AWS: IAM</a><a href="#aws-vpc">AWS: VPC and load balancers</a><a href="#aws-operations">AWS: logs, databases and cost</a><a href="#azure-basics">Azure: CLI basics, access and storage</a><a href="#azure-vms-networking">Azure: VMs and networking</a><a href="#docker">Docker</a><a href="#kubernetes">Kubernetes</a><a href="#git">Git</a><a href="#terraform">Terraform</a><a href="#databases-mysql-postgres">MySQL and PostgreSQL</a><a href="#databases-sql-server">SQL Server</a></nav><h1 class="page" id="linux-files">Linux: files, text and search</h1>
+</style></head><body><main><p class="legend"><span><i style="background:var(--check)"></i>Read-only check</span><span><i style="background:var(--change)"></i>Change</span><span><i style="background:var(--rollback)"></i>Rollback</span><span><i style="background:var(--test)"></i>Test</span><span><i style="background:var(--setup)"></i>Setup</span></p><h1>IT cookbook</h1><p>Find the task, copy the command. Press Ctrl+F (Cmd+F on a Mac) to search every page. Names, IDs and addresses are examples: swap in your own.</p><nav><a href="#scenarios-servers">Scenarios: servers and websites</a><a href="#scenarios-windows-pcs">Scenarios: Windows PCs</a><a href="#linux-files">Linux: files, text and search</a><a href="#linux-services">Linux: services, processes and logs</a><a href="#linux-storage">Linux: disks and storage</a><a href="#linux-access">Linux: users, SSH and sudo</a><a href="#linux-packages">Linux: packages and patching</a><a href="#network-troubleshooting">Network troubleshooting</a><a href="#tls-certificates">TLS and certificates</a><a href="#windows-system">Windows: services, processes and event logs</a><a href="#windows-networking">Windows: networking and firewall</a><a href="#windows-storage">Windows: disks, shares and permissions</a><a href="#windows-users-ad">Windows: local users and Active Directory</a><a href="#windows-patching">Windows: patching and remote admin</a><a href="#macos">macOS</a><a href="#aws-cli">AWS: CLI basics</a><a href="#aws-ec2">AWS: EC2</a><a href="#aws-s3">AWS: S3</a><a href="#aws-iam">AWS: IAM</a><a href="#aws-vpc">AWS: VPC and load balancers</a><a href="#aws-operations">AWS: logs, databases and cost</a><a href="#azure-basics">Azure: CLI basics, access and storage</a><a href="#azure-vms-networking">Azure: VMs and networking</a><a href="#gcp-basics">GCP: CLI basics, access and storage</a><a href="#gcp-compute-networking">GCP: VMs, networking and containers</a><a href="#docker">Docker</a><a href="#kubernetes">Kubernetes</a><a href="#git">Git</a><a href="#terraform">Terraform</a><a href="#databases-mysql-postgres">MySQL and PostgreSQL</a><a href="#databases-sql-server">SQL Server</a></nav><h1 class="page" id="scenarios-servers">Scenarios: servers and websites</h1>
+<p>Common complaints about servers, with the checks in the order to run them.</p>
+<h2>The website is down</h2>
+<p>Work from the outside in: name, port, certificate, web server, app.</p>
+<h3>1. Does the name point where you expect</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dig www.example.com +short</code></pre></div>
+<p class="note">No answer: the record is gone or the domain has lapsed. Check that with <code>whois example.com</code>.</p>
+<h3>2. What does it answer</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -sSIL --max-time 10 https://www.example.com</code></pre></div>
+<p>Expect: <code>200</code> at the end.</p>
+<p class="note">Timeout: a firewall or a dead host. Refused: nothing is listening. 502 or 504: the web server is up and the app behind it isn't. 403: permissions, or a web application firewall.</p>
+<h3>3. Has the certificate expired</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>echo | openssl s_client -connect www.example.com:443 -servername www.example.com 2&gt;/dev/null | openssl x509 -noout -subject -enddate</code></pre></div>
+<p class="note">More in <a href="#tls-certificates">TLS and certificates</a>.</p>
+<h3>4. Is the web server running, and is its config valid</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl status nginx --no-pager
+sudo nginx -t
+sudo ss -ltnp &#x27;( sport = :80 or sport = :443 )&#x27;</code></pre></div>
+<p class="note">Apache: <code>sudo apachectl configtest</code>. The service is <code>apache2</code> on Debian and Ubuntu, <code>httpd</code> on RHEL-family.</p>
+<h3>5. What do the errors say</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo tail -n 50 /var/log/nginx/error.log</code></pre></div>
+<p class="note"><code>connect() failed (111</code> means the app behind it isn't listening. <code>(13: Permission denied)</code> on a RHEL-family server is often SELinux.</p>
+<h3>6. Skip the web server and ask the app</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>curl -sS -o /dev/null -w &#x27;%{http_code} %{time_total}s\n&#x27; http://localhost:8080/</code></pre></div>
+<p class="note">If this works and the site doesn't, the problem is in the web server or load balancer. If this fails, restart the app and read its log.</p>
+<h2>The server is slow</h2>
+<p>Find which of CPU, memory or disk is the bottleneck before restarting anything.</p>
+<h3>1. Is it overloaded</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>uptime
+nproc</code></pre></div>
+<p class="note">Three load averages: 1, 5 and 15 minutes. Load well above the number from <code>nproc</code> means work is queueing.</p>
+<h3>2. CPU, memory or disk</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>vmstat 1 5</code></pre></div>
+<p class="note">Ignore the first row. High <code>us</code>: CPU work. High <code>wa</code>: waiting on disk. <code>si</code> and <code>so</code> above zero: out of memory and swapping. High <code>st</code>: the cloud host is giving you less CPU than you want.</p>
+<h3>3. Who's using it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ps -eo pid,user,%cpu,%mem,etime,cmd --sort=-%cpu | head
+ps -eo pid,user,%cpu,%mem,etime,cmd --sort=-%mem | head</code></pre></div>
+<h3>4. Did it kill something to free memory</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo journalctl -k --since &#x27;1 day ago&#x27; | grep -iE &#x27;out of memory|oom-kill&#x27;</code></pre></div>
+<p class="note">No output is good news.</p>
+<h2>I can't SSH in</h2>
+<p>The error text tells you which layer failed.</p>
+<h3>1. Read the error</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -v -o ConnectTimeout=10 jdoe@server.example.com exit 2&gt;&amp;1 | tail -n 15</code></pre></div>
+<p class="note">Timed out: firewall, security group or a dead host. Refused: sshd isn't running, or it's another port. <code>Permission denied (publickey)</code>: you reached it, and it's the user name or the key.</p>
+<h3>2. Is it the wrong user name or key</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh -G server.example.com | grep -E &#x27;^(user|hostname|port|identityfile) &#x27;
+ssh-add -l</code></pre></div>
+<p class="note">Cloud images have their own user: <code>ubuntu</code> on Ubuntu, <code>ec2-user</code> on Amazon Linux and RHEL, <code>admin</code> on Debian.</p>
+<h3>3. Fix "unprotected private key file"</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>chmod 700 ~/.ssh
+chmod 600 ~/.ssh/id_ed25519</code></pre></div>
+<h3>4. Fix "remote host identification has changed"</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>ssh-keygen -R server.example.com</code></pre></div>
+<p class="note">Only after you know why it changed, such as a rebuilt server. If nobody rebuilt it, stop: someone could be in the middle.</p>
+<h3>5. Get in another way</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>aws ssm start-session --target i-0123456789abcdef0</code></pre></div>
+<p class="note">Azure: <a href="#azure-vms-networking">run a command inside the VM</a>.</p>
+<p class="note">GCP: <a href="#gcp-compute-networking">read the boot log or use IAP</a>.</p>
+<h2>The app can't reach the database</h2>
+<p>Run these from the app server, not from your laptop.</p>
+<h3>1. Does the name resolve, and is the port open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>getent hosts db.internal.example.com
+nc -zvw3 db.internal.example.com 5432</code></pre></div>
+<p class="note">Ports: PostgreSQL 5432, MySQL 3306, SQL Server 1433. Timed out: network rules. Refused: the database is down, or it only listens on its own machine.</p>
+<h3>2. Is the database listening beyond itself</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Database host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo ss -ltnp | grep -E &#x27;:(5432|3306|1433) &#x27;</code></pre></div>
+<p class="note">A loopback address in the output means local connections only. PostgreSQL: <code>listen_addresses</code>. MySQL: <code>bind-address</code>.</p>
+<h3>3. Has it run out of connections</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">PostgreSQL</span><span class="chip">psql</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>SELECT count(*) AS used, current_setting(&#x27;max_connections&#x27;) AS allowed FROM pg_stat_activity;</code></pre></div>
+<p class="note">MySQL: <code>SHOW STATUS LIKE &#x27;Threads_connected&#x27;;</code> and <code>SHOW VARIABLES LIKE &#x27;max_connections&#x27;;</code>.</p>
+<h2>A service won't start</h2>
+<h3>1. Read why</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl status my-app --no-pager -l
+sudo journalctl -u my-app -n 50 --no-pager</code></pre></div>
+<p class="note"><code>status=203/EXEC</code>: the program's path is wrong or not executable. <code>status=217/USER</code>: the user in the unit doesn't exist.</p>
+<h3>2. Fix "address already in use"</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo ss -ltnp &#x27;sport = :8080&#x27;</code></pre></div>
+<p class="note">The last column names the process. Stop that one, or change the port.</p>
+<h3>3. Is it restarting in a loop</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>systemctl show my-app -p NRestarts -p Result -p ExecMainStatus</code></pre></div>
+<p class="note">systemd gives up after a few quick failures. After fixing the cause, run <code>sudo systemctl reset-failed my-app</code> and start it.</p>
+<h2>Permission denied, but the file looks fine</h2>
+<h3>1. Check every folder on the way</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>namei -l /var/www/site/index.html</code></pre></div>
+<p class="note">The user needs <code>x</code> on every folder in the path. One private folder blocks everything under it.</p>
+<h3>2. Test as that user</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo -u www-data cat /var/www/site/index.html &gt; /dev/null &amp;&amp; echo readable</code></pre></div>
+<h3>3. Is SELinux blocking it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host (RHEL family)</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>getenforce
+sudo ausearch -m avc -ts recent</code></pre></div>
+<p class="note">For files that moved in from somewhere else, <code>sudo restorecon -Rv /var/www/site</code> usually fixes the labels. Don't turn SELinux off.</p>
+<h2>Sign-ins or certificates fail because the clock is wrong</h2>
+<h3>1. Check the time on Linux</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>timedatectl
+chronyc tracking</code></pre></div>
+<p>Expect: <code>System clock synchronized: yes</code>.</p>
+<p class="note"><code>chronyc</code> only exists where chrony is the time service. Kerberos stops working at 5 minutes off by default.</p>
+<h3>2. Check the time on Windows</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>w32tm /query /status
+w32tm /query /source</code></pre></div>
+<p class="note"><code>Local CMOS Clock</code> as the source means it isn't syncing with anything.</p>
+<h3>3. Sync now</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>w32tm /resync /rediscover</code></pre></div>
+<p class="note">Linux with chrony: <code>sudo chronyc makestep</code>.</p>
+<h2>It worked yesterday</h2>
+<h3>1. What was installed or updated</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host (Debian, Ubuntu)</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>grep -E &#x27; (install|upgrade|remove) &#x27; /var/log/dpkg.log | tail -n 20</code></pre></div>
+<p class="note">RHEL family: <code>rpm -qa --last | head -n 20</code>.</p>
+<h3>2. Which settings changed</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo find /etc -type f -mtime -2 -ls</code></pre></div>
+<h3>3. Did it reboot</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Linux host</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>last -x reboot shutdown | head</code></pre></div>
+<p class="note">A <code>reboot</code> line with no <code>shutdown</code> before it means a crash or lost power. Read the end of the previous boot with <code>sudo journalctl -b -1 -n 50</code>.</p>
+<p class="note">Status: draft, 2026-12-23. The basic Linux checks were run on Ubuntu 24.04. The nginx, systemd, SELinux, database, clock and Windows ones were not.</p>
+<h1 class="page" id="scenarios-windows-pcs">Scenarios: Windows PCs</h1>
+<p>Help desk basics for one person's computer.</p>
+<h2>No internet</h2>
+<h3>1. Which part is broken</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-NetIPConfiguration
+Test-NetConnection
+Resolve-DnsName example.com</code></pre></div>
+<p class="note">No gateway: Wi-Fi, cable or DHCP. <code>PingSucceeded : True</code> but the name fails: DNS. An address starting with <code>169.254</code> means DHCP never answered.</p>
+<h3>2. Is a proxy in the way</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ItemProperty &#x27;HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings&#x27; | Select-Object ProxyEnable, ProxyServer, AutoConfigURL
+netsh winhttp show proxy</code></pre></div>
+<h3>3. How good is the Wi-Fi</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>netsh wlan show interfaces</code></pre></div>
+<p class="note">Below about 50% signal, expect drops. <code>netsh wlan show wlanreport</code> (as admin) writes a report of the last three days.</p>
+<h3>4. Forget a Wi-Fi network and join it again</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>netsh wlan delete profile name=&quot;Office WiFi&quot;</code></pre></div>
+<p class="note">Have the password first.</p>
+<h3>5. Reset the network stack</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>netsh winsock reset
+netsh int ip reset
+ipconfig /flushdns</code></pre></div>
+<p class="note">Restart afterwards. It clears static addresses, so write those down first.</p>
+<h2>The PC is slow</h2>
+<h3>1. What's using it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name, Id, CPU, @{n=&#x27;MB&#x27;;e={[int]($_.WorkingSet64/1MB)}}</code></pre></div>
+<h3>2. Uptime and free space</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>(Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime | Select-Object Days, Hours
+Get-Volume -DriveLetter C | Select-Object DriveLetter, SizeRemaining, Size</code></pre></div>
+<p class="note">"Shut down" with Fast Startup on doesn't reset uptime. Restart does.</p>
+<h3>3. What starts at sign-in</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-CimInstance Win32_StartupCommand | Select-Object Name, Location, Command</code></pre></div>
+<p class="note">Turn them off in Task Manager, Startup apps.</p>
+<h3>4. Is the disk failing</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus, OperationalStatus
+Get-PhysicalDisk | Get-StorageReliabilityCounter | Select-Object DeviceId, Temperature, Wear, ReadErrorsTotal</code></pre></div>
+<p class="note">Anything but <code>Healthy</code>: back up first, troubleshoot second.</p>
+<h2>An app crashes, or Windows does</h2>
+<h3>1. Recent app crashes</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WinEvent -FilterHashtable @{LogName=&#x27;Application&#x27;; ProviderName=&#x27;Application Error&#x27;; StartTime=(Get-Date).AddDays(-7)} -MaxEvents 10 | Format-List TimeCreated, Message</code></pre></div>
+<p class="note">"Faulting module" names the file that failed. The same one every time points at that app or driver.</p>
+<h3>2. Blue screens and sudden power-offs</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-WinEvent -FilterHashtable @{LogName=&#x27;System&#x27;; Id=41,1001,6008} -MaxEvents 10 | Format-List TimeCreated, ProviderName, Message
+Get-ChildItem C:\Windows\Minidump -ErrorAction SilentlyContinue</code></pre></div>
+<p class="note">1001 from <code>BugCheck</code> or <code>Microsoft-Windows-WER-SystemErrorReporting</code> carries the stop code. 41 alone means it lost power or froze.</p>
+<h3>3. Devices with a problem</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-PnpDevice -PresentOnly | Where-Object Status -ne &#x27;OK&#x27; | Select-Object Status, Class, FriendlyName, InstanceId</code></pre></div>
+<h3>4. Test the memory</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>mdsched.exe</code></pre></div>
+<p class="note">It asks to restart. Save work first. The result shows up after sign-in, and in the System log.</p>
+<h2>The printer won't print</h2>
+<h3>1. What's stuck</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-Printer | Select-Object Name, PrinterStatus, PortName, JobCount
+Get-Printer | Get-PrintJob</code></pre></div>
+<h3>2. Can you reach it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-NetConnection printer.example.com -Port 9100</code></pre></div>
+<p class="note">9100 is the usual port for network printers. If it fails, the printer is off or its address changed.</p>
+<h3>3. Clear a stuck queue</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Stop-Service Spooler
+Remove-Item C:\Windows\System32\spool\PRINTERS\* -Force
+Start-Service Spooler</code></pre></div>
+<p class="note">This deletes every waiting job for everyone on this machine.</p>
+<h2>A shared folder won't open</h2>
+<h3>1. Is the server reachable</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-NetConnection fileserver.example.com -Port 445
+net use</code></pre></div>
+<h3>2. Is it using an old password</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>cmdkey /list
+klist</code></pre></div>
+<h3>3. Clear the saved sign-in and tickets</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>cmdkey /delete:fileserver.example.com
+klist purge</code></pre></div>
+<p class="note">Use the name exactly as <code>cmdkey /list</code> shows it. New group membership only counts after signing out and in again.</p>
+<h3>4. Map the drive again</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>net use Z: /delete
+net use Z: \\fileserver.example.com\Team /persistent:yes</code></pre></div>
+<h2>Remote Desktop won't connect</h2>
+<h3>1. Is the port open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-NetConnection pc01.example.com -Port 3389</code></pre></div>
+<h3>2. Is Remote Desktop turned on</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Get-ItemProperty &#x27;HKLM:\System\CurrentControlSet\Control\Terminal Server&#x27; -Name fDenyTSConnections
+Get-Service TermService</code></pre></div>
+<p>Expect: <code>fDenyTSConnections : 0</code>, and the service running.</p>
+<h3>3. Turn it on</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Set-ItemProperty &#x27;HKLM:\System\CurrentControlSet\Control\Terminal Server&#x27; -Name fDenyTSConnections -Value 0
+Enable-NetFirewallRule -DisplayGroup &#x27;Remote Desktop&#x27;</code></pre></div>
+<p class="note">Never open 3389 to the internet. Use a VPN or a gateway.</p>
+<h3>4. Turn it off again</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Set-ItemProperty &#x27;HKLM:\System\CurrentControlSet\Control\Terminal Server&#x27; -Name fDenyTSConnections -Value 1
+Disable-NetFirewallRule -DisplayGroup &#x27;Remote Desktop&#x27;</code></pre></div>
+<h3>5. Free a stuck session</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>quser
+logoff 2</code></pre></div>
+<p class="note">Use the ID from <code>quser</code>. Unsaved work in that session is lost.</p>
+<h2>Can't sign in, or keeps being asked to</h2>
+<h3>1. How is this PC joined, and is its sign-in healthy</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>dsregcmd /status</code></pre></div>
+<p class="note">Look at <code>AzureAdJoined</code>, <code>DomainJoined</code> and <code>AzureAdPrt</code>. <code>AzureAdPrt : NO</code> on a work PC explains repeated sign-in prompts.</p>
+<h3>2. Does it trust the domain</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>Test-ComputerSecureChannel</code></pre></div>
+<p>Expect: <code>True</code>.</p>
+<p class="note">To repair it, or to unlock an account, see <a href="#windows-users-ad">Windows: local users and Active Directory</a>.</p>
+<h2>BitLocker asks for a recovery key</h2>
+<h3>1. Which key does it want</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>manage-bde -status C:
+manage-bde -protectors -get C:</code></pre></div>
+<p class="note">The recovery screen shows a key ID. Match it to the one stored in Entra ID, Active Directory or the person's Microsoft account. The second command shows the key itself, so don't paste its output anywhere.</p>
+<h3>2. Pause it before a firmware update</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Windows PC</span><span class="chip">PowerShell (Admin)</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>Suspend-BitLocker -MountPoint C: -RebootCount 1</code></pre></div>
+<p class="note">Protection comes back by itself after one restart. <code>Resume-BitLocker -MountPoint C:</code> brings it back now.</p>
+<p class="note">Status: draft, 2026-12-23. Not run on Windows. The PowerShell was checked for syntax only.</p>
+<h1 class="page" id="linux-files">Linux: files, text and search</h1>
 <p>Finding things, reading them, and moving them around.</p>
 <h2>Find</h2>
 <h3>Find files by name</h3>
@@ -581,6 +806,58 @@ Install-WindowsFeature -Name Web-Server -IncludeManagementTools</code></pre></di
 <h3>Remove it</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Windows host</span><span class="chip">PowerShell (Admin)</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>Uninstall-WindowsFeature -Name Web-Server</code></pre></div>
 <p class="note">Status: draft, 2026-12-22. Not run on Windows. Cmdlets and parameters match the Windows Server 2019 catalog. The Active Directory cmdlets and classic .exe tools are not in that catalog, so they are from knowledge only.</p>
+<h1 class="page" id="macos">macOS</h1>
+<p>The same basics on a Mac.</p>
+<h2>Look</h2>
+<h3>Version, model and uptime</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sw_vers
+system_profiler SPHardwareDataType | grep -E &#x27;Model|Chip|Memory&#x27;
+uptime</code></pre></div>
+<h3>What's using CPU and memory</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>top -l 2 -o cpu -n 10 -stats pid,command,cpu,mem | tail -n 11
+memory_pressure | tail -n 1</code></pre></div>
+<p class="note"><code>top</code> runs twice because its first CPU reading is always wrong.</p>
+<h3>Free space, and what's using it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>df -h /System/Volumes/Data
+du -xhd 1 ~ 2&gt;/dev/null | sort -rh | head</code></pre></div>
+<p class="note">Space that Finder shows and <code>df</code> doesn't is usually local Time Machine snapshots: <code>tmutil listlocalsnapshots /</code>.</p>
+<h3>What's listening, and which process owns it</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo lsof -nP -iTCP -sTCP:LISTEN</code></pre></div>
+<h2>Network</h2>
+<h3>Address, gateway and DNS servers</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>ipconfig getifaddr en0
+route -n get default | grep -E &#x27;gateway|interface&#x27;
+scutil --dns | grep nameserver | sort -u</code></pre></div>
+<p class="note"><code>en0</code> is Wi-Fi on most laptops. <code>networksetup -listallhardwareports</code> shows the names.</p>
+<h3>How good is the connection</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>networkQuality</code></pre></div>
+<p class="note">It takes about 15 seconds and uses real data.</p>
+<h3>Is a port open</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>nc -zv -G 3 server.example.com 443</code></pre></div>
+<h3>Flush DNS</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo dscacheutil -flushcache
+sudo killall -HUP mDNSResponder</code></pre></div>
+<h3>Renew the address</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>sudo ipconfig set en0 DHCP</code></pre></div>
+<h2>Fix</h2>
+<h3>Force a frozen app to quit</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>pkill -x Safari</code></pre></div>
+<p class="note">If it ignores that, <code>pkill -9 -x Safari</code>. Unsaved work is lost.</p>
+<h3>Read recent errors for one app</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>log show --last 10m --predicate &#x27;process == &quot;Safari&quot; AND messageType == error&#x27; --style compact</code></pre></div>
+<h3>Install updates</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>softwareupdate --list</code></pre></div>
+<p class="note">To install them all, <code>sudo softwareupdate --install --all --restart</code>. It restarts the Mac.</p>
+<h3>Check the disk</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>diskutil verifyVolume /
+diskutil info disk0 | grep SMART</code></pre></div>
+<h3>Is the disk encrypted</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>fdesetup status</code></pre></div>
+<p>Expect: <code>FileVault is On.</code></p>
+<h3>Why did it wake up, or not sleep</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">Mac</span><span class="chip">zsh</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>pmset -g assertions | head -n 20</code></pre></div>
+<p class="note">The bottom lists the processes keeping it awake.</p>
+<p class="note">Status: draft, 2026-12-23. Not run.</p>
 <h1 class="page" id="aws-cli">AWS: CLI basics</h1>
 <p>Works in CloudShell or on any machine with AWS CLI v2. <strong>Run the first check before anything else, every time.</strong></p>
 <h2>Who am I</h2>
@@ -914,6 +1191,153 @@ az network nic show-effective-route-table --resource-group my-rg --name my-nic -
 <h3>Remove that rule</h3>
 <div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">Azure subscription</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>az network nsg rule delete --resource-group my-rg --nsg-name my-nsg --name AllowHttpsIn</code></pre></div>
 <p class="note">Status: draft, 2026-12-22. Not run against a subscription. Commands and options match the Azure CLI 2.94 help.</p>
+<h1 class="page" id="gcp-basics">GCP: CLI basics, access and storage</h1>
+<p>Run the first card before any change. Most GCP mistakes are the right command in the wrong project.</p>
+<h2>Start here</h2>
+<h3>Which account and project am I using</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud config list
+gcloud auth list</code></pre></div>
+<h3>Sign in and choose a project</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud auth login
+gcloud projects list
+gcloud config set project my-project</code></pre></div>
+<p class="note">Terraform and code use a separate sign-in: <code>gcloud auth application-default login</code>.</p>
+<h3>Keep work and lab apart</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud config configurations create lab
+gcloud config set project my-lab-project
+gcloud config configurations activate default</code></pre></div>
+<p class="note">Like AWS profiles. For one command, use <code>--configuration=lab</code>.</p>
+<h3>Which APIs are on</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud services list --enabled</code></pre></div>
+<h3>Turn an API on</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud services enable compute.googleapis.com</code></pre></div>
+<p class="note">"API has not been used in project" always means this. It can take a few minutes to work.</p>
+<h3>Get only the fields you want</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute instances list --filter=&#x27;status=RUNNING&#x27; --format=&#x27;table(name,zone.basename(),networkInterfaces[0].networkIP)&#x27;
+gcloud config get-value project</code></pre></div>
+<p class="note"><code>--format=json</code> shows every field name you can use.</p>
+<h2>Access</h2>
+<h3>Who has access to this project</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud projects get-iam-policy my-project --flatten=&#x27;bindings[].members&#x27; --format=&#x27;table(bindings.role,bindings.members)&#x27;</code></pre></div>
+<p class="note">Access also comes down from the folder and the organization, and this doesn't show those.</p>
+<h3>What can one person do</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud projects get-iam-policy my-project --flatten=&#x27;bindings[].members&#x27; --filter=&#x27;bindings.members:jdoe@example.com&#x27; --format=&#x27;value(bindings.role)&#x27;</code></pre></div>
+<p class="note">Roles given to a group don't show up under the person.</p>
+<h3>Give someone a role</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud projects add-iam-policy-binding my-project --member=&#x27;user:jdoe@example.com&#x27; --role=&#x27;roles/compute.viewer&#x27;</code></pre></div>
+<p class="note">Avoid <code>roles/owner</code> and <code>roles/editor</code>. They cover nearly everything.</p>
+<h3>Take it away</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud projects remove-iam-policy-binding my-project --member=&#x27;user:jdoe@example.com&#x27; --role=&#x27;roles/compute.viewer&#x27;</code></pre></div>
+<h3>Service accounts, and the keys they have</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud iam service-accounts list
+gcloud iam service-accounts keys list --iam-account=my-app@my-project.iam.gserviceaccount.com --managed-by=user</code></pre></div>
+<p class="note">A key in that list is a password that doesn't expire by default. No keys is best.</p>
+<h2>Storage</h2>
+<h3>Buckets, contents and total size</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage buckets list --format=&#x27;table(name,location,default_storage_class)&#x27;
+gcloud storage ls -l gs://my-bucket/
+gcloud storage du -s gs://my-bucket</code></pre></div>
+<h3>Copy up and down</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage cp report.pdf gs://my-bucket/reports/
+gcloud storage cp gs://my-bucket/reports/report.pdf .</code></pre></div>
+<h3>Preview a sync</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage rsync ./site gs://my-bucket/site --recursive --delete-unmatched-destination-objects --dry-run</code></pre></div>
+<h3>Sync a folder</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage rsync ./site gs://my-bucket/site --recursive --delete-unmatched-destination-objects</code></pre></div>
+<p class="note"><code>--delete-unmatched-destination-objects</code> removes files that aren't in the source.</p>
+<h3>Is this bucket public</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage buckets get-iam-policy gs://my-bucket --flatten=&#x27;bindings[].members&#x27; --format=&#x27;value(bindings.role,bindings.members)&#x27; | grep -E &#x27;allUsers|allAuthenticatedUsers&#x27;</code></pre></div>
+<p class="note">No output means the bucket's policy doesn't make it public. Older buckets can also have public access on single files.</p>
+<h3>Block public access</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage buckets update gs://my-bucket --public-access-prevention</code></pre></div>
+<h3>Keep old versions of files</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud storage buckets update gs://my-bucket --versioning</code></pre></div>
+<p class="note">Old versions cost money. Pair it with a lifecycle rule.</p>
+<h2>Logs and cost</h2>
+<h3>Errors from the last hour</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud logging read &#x27;severity&gt;=ERROR&#x27; --freshness=1h --limit=20 --format=&#x27;table(timestamp,resource.type,textPayload)&#x27;</code></pre></div>
+<p class="note">An empty text column means the message is structured. Use <code>--format=json</code> to read it.</p>
+<h3>Who changed what, last day</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud logging read &#x27;logName:&quot;cloudaudit.googleapis.com%2Factivity&quot;&#x27; --freshness=1d --limit=20 --format=&#x27;table(timestamp,protoPayload.authenticationInfo.principalEmail,protoPayload.methodName,protoPayload.resourceName)&#x27;</code></pre></div>
+<h3>Is billing on, and to which account</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud billing projects describe my-project</code></pre></div>
+<p class="note">The CLI has no cost report. Use Billing, Reports in the console, and set a budget alert.</p>
+<p class="note">Status: draft, 2026-12-23. Not run against a project. The commands and options were accepted by gcloud 570.</p>
+<h1 class="page" id="gcp-compute-networking">GCP: VMs, networking and containers</h1>
+<p>A VM lives in a zone, a subnet in a region, and a network covers every region.</p>
+<h2>Look at VMs</h2>
+<h3>VMs with state and addresses</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute instances list</code></pre></div>
+<h3>See the boot log</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute instances get-serial-port-output my-vm --zone=us-central1-a | tail -n 40</code></pre></div>
+<p class="note">The first place to look when a VM is running and nothing answers.</p>
+<h2>Get in</h2>
+<h3>Open a shell with no public address</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP VM</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute ssh my-vm --zone=us-central1-a --tunnel-through-iap</code></pre></div>
+<p class="note">This also creates an SSH key for you the first time. You need the IAP-secured Tunnel User role, and a firewall rule that lets IAP in.</p>
+<h3>Let IAP in</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute firewall-rules create allow-iap --network=my-vpc --direction=INGRESS --allow=tcp:22,tcp:3389 --source-ranges=35.235.240.0/20</code></pre></div>
+<p class="note">The range is the fixed one IAP connects from, listed in its TCP forwarding documentation. It isn't open to the internet.</p>
+<h3>Take that rule away</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute firewall-rules delete allow-iap</code></pre></div>
+<h3>Find out why SSH fails</h3>
+<div class="cmd test"><div class="cmdhead"><div class="chips"><span class="chip">GCP VM</span><span class="chip">bash</span><span class="chip">Test</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute ssh my-vm --zone=us-central1-a --troubleshoot --tunnel-through-iap</code></pre></div>
+<h3>Tunnel to RDP</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute start-iap-tunnel my-windows-vm 3389 --local-host-port=localhost:13389 --zone=us-central1-a</code></pre></div>
+<p class="note">While it runs, connect Remote Desktop to <code>localhost:13389</code>.</p>
+<h3>Set a Windows password</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP VM</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute reset-windows-password my-windows-vm --zone=us-central1-a --user=jdoe</code></pre></div>
+<p class="note">It prints the new password. If the account exists, its old password stops working.</p>
+<h2>Change VMs</h2>
+<h3>Start, stop and reset</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP VM</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute instances stop my-vm --zone=us-central1-a
+gcloud compute instances start my-vm --zone=us-central1-a</code></pre></div>
+<p class="note"><code>gcloud compute instances reset</code> is the power button, not a clean restart. A public address that isn't reserved changes after a stop.</p>
+<h3>Resize a VM</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP VM</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute instances stop my-vm --zone=us-central1-a
+gcloud compute instances set-machine-type my-vm --zone=us-central1-a --machine-type=e2-standard-4
+gcloud compute instances start my-vm --zone=us-central1-a</code></pre></div>
+<h3>Snapshot a disk, then grow it</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute snapshots create my-vm-before-resize --source-disk=my-vm --source-disk-zone=us-central1-a
+gcloud compute disks resize my-vm --zone=us-central1-a --size=100GB</code></pre></div>
+<p class="note">Disks can't shrink. Most Linux images grow the root filesystem at the next boot. Otherwise see <a href="#linux-storage">Linux: disks and storage</a>.</p>
+<h2>Networking</h2>
+<h3>Networks, subnets and routes</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute networks list
+gcloud compute networks subnets list
+gcloud compute routes list</code></pre></div>
+<h3>Firewall rules, in the order they apply</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute firewall-rules list --filter=&#x27;network:my-vpc&#x27; --sort-by=priority --format=&#x27;table(name,direction,priority,sourceRanges.list(),allowed[].map().firewall_rule().list(),targetTags.list())&#x27;</code></pre></div>
+<p class="note">The lowest number wins. With no matching rule, traffic in is denied and traffic out is allowed.</p>
+<h3>Allow a port from one network</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute firewall-rules create allow-https-in --network=my-vpc --direction=INGRESS --allow=tcp:443 --source-ranges=10.0.0.0/8 --target-tags=web</code></pre></div>
+<p class="note">Only VMs tagged <code>web</code> get this rule. Without <code>--target-tags</code> it applies to every VM in the network.</p>
+<h3>Remove that rule</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute firewall-rules delete allow-https-in</code></pre></div>
+<h3>Can a private VM reach the internet</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud compute routers list
+gcloud compute routers nats list --router=my-router --region=us-central1</code></pre></div>
+<p class="note">A VM with no public address needs Cloud NAT for that. No router usually means no NAT.</p>
+<h2>Containers and databases</h2>
+<h3>Connect kubectl to a GKE cluster</h3>
+<div class="cmd setup"><div class="cmdhead"><div class="chips"><span class="chip">Your machine</span><span class="chip">bash</span><span class="chip">Setup</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud container clusters list
+gcloud container clusters get-credentials my-cluster --location=us-central1</code></pre></div>
+<p class="note">If kubectl then asks for a plugin, install <code>gke-gcloud-auth-plugin</code>. The rest is in <a href="#kubernetes">Kubernetes</a>.</p>
+<h3>Cloud Run services, and one service's log</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud run services list
+gcloud run services logs read my-service --region=us-central1 --limit=50</code></pre></div>
+<h3>Send Cloud Run traffic back to the last good version</h3>
+<div class="cmd rollback"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Rollback</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud run revisions list --service=my-service --region=us-central1
+gcloud run services update-traffic my-service --region=us-central1 --to-revisions=my-service-00007-abc=100</code></pre></div>
+<p class="note">Use a revision name from the first command.</p>
+<h3>Sign Docker in to Artifact Registry</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">Docker host</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud auth configure-docker us-central1-docker.pkg.dev</code></pre></div>
+<h3>Databases and their addresses</h3>
+<div class="cmd check"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Read-only check</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud sql instances list</code></pre></div>
+<h3>Back up a database now</h3>
+<div class="cmd change"><div class="cmdhead"><div class="chips"><span class="chip">GCP project</span><span class="chip">bash</span><span class="chip">Change</span></div><button class="copy" type="button">Copy</button></div><pre><code>gcloud sql backups create --instance=my-db
+gcloud sql backups list --instance=my-db</code></pre></div>
+<p class="note">Status: draft, 2026-12-23. Not run against a project. The commands and options were accepted by gcloud 570.</p>
 <h1 class="page" id="docker">Docker</h1>
 <h2>Look</h2>
 <h3>Containers, including the dead ones</h3>
